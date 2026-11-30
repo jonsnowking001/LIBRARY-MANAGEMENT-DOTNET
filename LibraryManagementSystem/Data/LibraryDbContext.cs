@@ -9,6 +9,10 @@ public class LibraryDbContext : DbContext
     {
     }
 
+    protected LibraryDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
     public DbSet<Book> Books => Set<Book>();
     public DbSet<Student> Students => Set<Student>();

@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 var cwdWebRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 var baseWebRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
@@ -21,12 +21,31 @@ var builder = WebApplication.CreateBuilder(appOptions);
 builder.Services.Configure<LibraryRulesOptions>(
     builder.Configuration.GetSection(LibraryRulesOptions.SectionName));
 
-// Database
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=library.db";
-EnsureSqliteDirectoryExists(connectionString);
-builder.Services.AddDbContext<LibraryDbContext>(options =>
-    options.UseSqlite(connectionString));
+// Database (PostgreSQL in production via ConnectionStrings__DefaultConnection; SQLite allowed for development/tests)
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Database connection string 'ConnectionStrings:DefaultConnection' is not configured. " +
+        "Set ConnectionStrings__DefaultConnection to a PostgreSQL connection string.");
+}
+
+if (IsPostgresConnectionString(connectionString))
+{
+    var npgsqlConnectionString = NormalizePostgresConnectionString(connectionString);
+    builder.Services.AddDbContext<LibraryDbContext, PostgresLibraryDbContext>(options =>
+        options.UseNpgsql(npgsqlConnectionString));
+}
+else if (!builder.Environment.IsProduction())
+{
+    builder.Services.AddDbContext<LibraryDbContext>(options =>
+        options.UseSqlite(connectionString));
+}
+else
+{
+    throw new InvalidOperationException(
+        "Production environment requires a PostgreSQL connection string in ConnectionStrings__DefaultConnection.");
+}
 
 // Reverse proxy support (preserve original host/scheme behind nginx/Cloud Run)
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -236,23 +255,52 @@ static string ReadMaskedInput()
     return new string(chars.ToArray());
 }
 
-static void EnsureSqliteDirectoryExists(string connectionString)
+static bool IsPostgresConnectionString(string connectionString)
 {
-    var sqliteBuilder = new SqliteConnectionStringBuilder(connectionString);
-    var dataSource = sqliteBuilder.DataSource;
-    if (string.IsNullOrWhiteSpace(dataSource) ||
-        string.Equals(dataSource, ":memory:", StringComparison.OrdinalIgnoreCase) ||
-        dataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+    var trimmed = connectionString.Trim();
+    return trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+        || trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Contains("Host=", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Contains("Server=", StringComparison.OrdinalIgnoreCase);
+}
+
+static string NormalizePostgresConnectionString(string connectionString)
+{
+    var trimmed = connectionString.Trim();
+    if (!trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
+        !trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
     {
-        return;
+        return trimmed;
     }
 
-    var fullPath = Path.GetFullPath(dataSource);
-    var directory = Path.GetDirectoryName(fullPath);
-    if (!string.IsNullOrEmpty(directory))
+    var uri = new Uri(trimmed);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var csb = new NpgsqlConnectionStringBuilder
     {
-        Directory.CreateDirectory(directory);
+        Host = uri.Host,
+        Port = uri.Port > 0 ? uri.Port : 5432,
+        Database = uri.AbsolutePath.TrimStart('/'),
+        Username = userInfo.Length > 0 ? Uri.UnescapeDataString(userInfo[0]) : string.Empty,
+        Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty
+    };
+
+    if (!string.IsNullOrEmpty(uri.Query))
+    {
+        foreach (var pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = pair.Split('=', 2);
+            if (kv.Length != 2) continue;
+            var key = Uri.UnescapeDataString(kv[0]);
+            var val = Uri.UnescapeDataString(kv[1]);
+            if (key.Equals("sslmode", StringComparison.OrdinalIgnoreCase) &&
+                Enum.TryParse<SslMode>(val, ignoreCase: true, out var sslMode))
+            {
+                csb.SslMode = sslMode;
+            }
+        }
     }
+
+    return csb.ConnectionString;
 }
 
 public partial class Program { }

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "sh -c 'dotnet run --project LibraryManagementSystem --urls http://0.0.0.0:3000'",
     "build": "dotnet build LibraryManagementSystem.sln",
+    "lint": "dotnet build LibraryManagementSystem.sln --no-restore",
     "start": "dotnet run --project LibraryManagementSystem --urls http://0.0.0.0:3000",
     "test": "dotnet test LibraryManagementSystem.sln"
   }

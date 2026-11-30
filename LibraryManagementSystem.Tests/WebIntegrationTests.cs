@@ -230,18 +230,19 @@ public class WebIntegrationTests
     }
 
     [Fact]
-    public async Task ProductionEnvironment_ShouldCreateSqliteDirectory_OverrideRules_AndPreserveDataOnRestart()
+    public async Task DevelopmentSqlite_ShouldOverrideRules_AndPreserveDataOnRestart()
     {
-        var tempRoot = Path.Combine(Path.GetTempPath(), $"lms_prod_test_{Guid.NewGuid():N}");
-        var nestedDbPath = Path.Combine(tempRoot, "nested", "data", "library.db");
-        var connectionString = $"Data Source={nestedDbPath}";
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"lms_dev_test_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempRoot);
+        var dbPath = Path.Combine(tempRoot, "library.db");
+        var connectionString = $"Data Source={dbPath}";
 
         try
         {
             await using (var factory = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
                 .WithWebHostBuilder(builder =>
                 {
-                    builder.UseEnvironment("Production");
+                    builder.UseEnvironment("Development");
                     builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
                     builder.UseSetting("LibraryRules:LoanPeriodDays", "21");
                     builder.UseSetting("LibraryRules:MaxBorrowLimit", "5");
@@ -254,7 +255,7 @@ public class WebIntegrationTests
                     HandleCookies = true
                 });
 
-                Assert.True(File.Exists(nestedDbPath));
+                Assert.True(File.Exists(dbPath));
 
                 var setupGet = await client.GetAsync("/Account/Setup");
                 Assert.Equal(HttpStatusCode.OK, setupGet.StatusCode);
@@ -263,18 +264,18 @@ public class WebIntegrationTests
                 var setupPost = await client.PostAsync("/Account/Setup", new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["__RequestVerificationToken"] = setupToken,
-                    ["Username"] = "prod_admin",
-                    ["Password"] = "ProdSecure#2026",
-                    ["ConfirmPassword"] = "ProdSecure#2026"
+                    ["Username"] = "dev_admin",
+                    ["Password"] = "DevSecure#2026",
+                    ["ConfirmPassword"] = "DevSecure#2026"
                 }));
                 Assert.Equal(HttpStatusCode.Redirect, setupPost.StatusCode);
             }
 
-            // Simulate container restart against the same database file: admin and data must persist
+            // Simulate restart against the same database file: admin and data must persist
             await using (var factory2 = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
                 .WithWebHostBuilder(builder =>
                 {
-                    builder.UseEnvironment("Production");
+                    builder.UseEnvironment("Development");
                     builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
                 }))
             {
@@ -297,5 +298,22 @@ public class WebIntegrationTests
                 Directory.Delete(tempRoot, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public void ProductionEnvironment_WithoutPostgresConnectionString_ShouldFailFast()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var factory = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseEnvironment("Production");
+                    builder.UseSetting("ConnectionStrings:DefaultConnection", "");
+                });
+            _ = factory.CreateClient();
+        });
+
+        Assert.Contains("ConnectionStrings:DefaultConnection", ex.Message);
     }
 }

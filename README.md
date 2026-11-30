@@ -1,12 +1,12 @@
 # Library Management System
 
-An Apple-inspired **Library Management System** built from scratch using **C#**, **ASP.NET Core 8.0 MVC**, **Entity Framework Core**, and **SQLite** for managing book catalogs, student members, book issue/return circulation, overdue fines, and library reports.
+An Apple-inspired **Library Management System** built from scratch using **C#**, **ASP.NET Core 8.0 MVC**, **Entity Framework Core**, **PostgreSQL** (production), and **SQLite** (local development/tests) for managing book catalogs, student members, book issue/return circulation, overdue fines, and library reports.
 
 ## Technology Stack
 
 - **Runtime & Language:** .NET 8.0, C# 12
 - **Web Framework:** ASP.NET Core MVC (Razor Views, Tag Helpers, Model Validation, Anti-Forgery Protection)
-- **Data Access:** Entity Framework Core 8.0 (`Microsoft.EntityFrameworkCore.Sqlite`, Migrations, Fluent API, Check & Unique Constraints)
+- **Data Access:** Entity Framework Core 8.0 (`Npgsql.EntityFrameworkCore.PostgreSQL` for PostgreSQL in production; `Microsoft.EntityFrameworkCore.Sqlite` for local development/tests)
 - **Authentication:** ASP.NET Core Cookie Authentication (`HttpOnly`, `SameSite=Lax`, 4-hour sliding session) with `PasswordHasher<AdminUser>` (PBKDF2)
 - **Frontend:** Razor Views, Custom Apple-Inspired CSS (`wwwroot/css/site.css`), Bootstrap 5 Grid/Modals, Bootstrap Icons, Vanilla JavaScript
 - **Testing:** xUnit + `Microsoft.AspNetCore.Mvc.Testing` + Isolated In-Memory SQLite
@@ -115,16 +115,18 @@ Publish the Release build:
 dotnet publish LibraryManagementSystem/LibraryManagementSystem.csproj --configuration Release --output ./publish
 ```
 
-Run the published application in a Linux/container environment:
+Run the published application in a Linux/container environment with PostgreSQL:
 ```bash
 ASPNETCORE_ENVIRONMENT=Production \
 ASPNETCORE_URLS=http://0.0.0.0:8080 \
-ConnectionStrings__DefaultConnection="Data Source=/data/library.db" \
+ConnectionStrings__DefaultConnection="Host=<POSTGRES_HOST>;Port=5432;Database=<DB_NAME>;Username=<DB_USER>;Password=<DB_PASSWORD>" \
 LibraryRules__LoanPeriodDays=14 \
 LibraryRules__MaxBorrowLimit=3 \
 LibraryRules__FinePerDay=5.00 \
 dotnet ./publish/LibraryManagementSystem.dll
 ```
+
+*(EF Core applies `Migrations/PostgreSql` automatically on startup via `Database.MigrateAsync()` and idempotently seeds the sample catalog without overwriting existing records or creating default admin passwords.)*
 
 ### Environment Variables
 
@@ -132,7 +134,7 @@ dotnet ./publish/LibraryManagementSystem.dll
 |----------|---------|---------|
 | `ASPNETCORE_ENVIRONMENT` | Runtime environment mode | `Production` |
 | `ASPNETCORE_URLS` | Listening URL and port | `http://0.0.0.0:8080` |
-| `ConnectionStrings__DefaultConnection` | SQLite database connection string (parent directory is created automatically) | `Data Source=library.db` |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string in production (`Host=...` or `postgresql://...`); SQLite (`Data Source=library.db`) is preconfigured in `appsettings.Development.json` for local dev | `Host=<host>;Port=5432;Database=<db>;Username=<user>;Password=<password>` |
 | `LibraryRules__LoanPeriodDays` | Default loan duration in days | `14` |
 | `LibraryRules__MaxBorrowLimit` | Maximum active borrows per student | `3` |
 | `LibraryRules__FinePerDay` | Daily overdue fine rate | `5.00` |
