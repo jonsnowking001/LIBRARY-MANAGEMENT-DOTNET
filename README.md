@@ -128,12 +128,28 @@ dotnet ./publish/LibraryManagementSystem.dll
 
 *(EF Core applies `Migrations/PostgreSql` automatically on startup via `Database.MigrateAsync()` and idempotently seeds the sample catalog without overwriting existing records or creating default admin passwords.)*
 
+### Docker / Container Deployment (Railway, Docker, Cloud Run)
+
+Build and run using the multi-stage `Dockerfile`:
+```bash
+docker build -t library-management-system .
+docker run -p 8080:8080 \
+  -e ASPNETCORE_ENVIRONMENT=Production \
+  -e ConnectionStrings__DefaultConnection="Host=<POSTGRES_HOST>;Port=5432;Database=<DB_NAME>;Username=<DB_USER>;Password=<DB_PASSWORD>" \
+  library-management-system
+```
+
+On **Railway**:
+Railway automatically detects the root `Dockerfile` and builds the .NET 8 application using the official Microsoft .NET 8 SDK image, bypassing Node.js/package.json. Ensure the following environment variables are set in the Railway service dashboard:
+- `ASPNETCORE_ENVIRONMENT=Production`
+- `ConnectionStrings__DefaultConnection` (e.g. `${{Postgres.DATABASE_URL}}` or `Host=...`)
+
 ### Environment Variables
 
 | Variable | Purpose | Example |
 |----------|---------|---------|
 | `ASPNETCORE_ENVIRONMENT` | Runtime environment mode | `Production` |
-| `ASPNETCORE_URLS` | Listening URL and port | `http://0.0.0.0:8080` |
+| `ASPNETCORE_URLS` | Listening URL and port (configured in Dockerfile to `http://+:8080`) | `http://+:8080` |
 | `ConnectionStrings__DefaultConnection` | PostgreSQL connection string in production (`Host=...` or `postgresql://...`); SQLite (`Data Source=library.db`) is preconfigured in `appsettings.Development.json` for local dev | `Host=<host>;Port=5432;Database=<db>;Username=<user>;Password=<password>` |
 | `LibraryRules__LoanPeriodDays` | Default loan duration in days | `14` |
 | `LibraryRules__MaxBorrowLimit` | Maximum active borrows per student | `3` |
