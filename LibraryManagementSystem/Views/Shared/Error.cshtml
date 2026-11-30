@@ -1,0 +1,28 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+    ViewData["PageTitle"] = "Error";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-6 col-md-8">
+        <div class="apple-card">
+            <div class="empty-state">
+                <div class="empty-icon" style="color: var(--apple-red);">
+                    <i class="bi bi-exclamation-octagon"></i>
+                </div>
+                <h2 style="font-size: 1.4rem; font-weight: 700; margin-bottom: 8px;">Something went wrong</h2>
+                <p>An unexpected error occurred while processing your request. Please try again.</p>
+                @if (Model?.ShowRequestId == true)
+                {
+                    <p class="mt-2"><span class="cell-code">Request ID: @Model.RequestId</span></p>
+                }
+                <div class="mt-4">
+                    <a asp-controller="Dashboard" asp-action="Index" class="apple-btn apple-btn-primary">
+                        <i class="bi bi-house"></i> Return to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

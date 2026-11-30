@@ -1,0 +1,124 @@
+@model IssueBookViewModel
+@{
+    ViewData["Title"] = "Issue Book";
+    ViewData["PageTitle"] = "Issue Book";
+}
+
+<div class="page-hero">
+    <h1>Issue a book.</h1>
+    <p>Lend a book to a registered student.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Issue Form + Rules -->
+    <div class="col-lg-5">
+        <div class="apple-card">
+            <div class="apple-card-header" style="background: var(--apple-blue); border: none;">
+                <h3 style="color: #fff;"><i class="bi bi-arrow-up-right-square me-1"></i> Issue Form</h3>
+            </div>
+            <div class="apple-card-body" style="padding: 30px;">
+                <form asp-controller="Issues" asp-action="Issue" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly"></div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="StudentCode">Student <span class="required">*</span></label>
+                        <select asp-for="StudentCode" class="apple-select">
+                            <option value="">Choose a student…</option>
+                            @foreach (var s in Model.EligibleStudents)
+                            {
+                                <option value="@s.StudentCode">
+                                    @s.StudentCode — @s.Name (@s.RollNumber) · @s.ActiveBorrowCount/@s.MaxBorrowLimit
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="StudentCode"></span>
+                        <div class="apple-hint">Only students below the @Model.MaxBorrowLimit-book limit are listed.</div>
+                    </div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="BookCode">Book <span class="required">*</span></label>
+                        <select asp-for="BookCode" class="apple-select">
+                            <option value="">Choose a book…</option>
+                            @foreach (var b in Model.AvailableBooks)
+                            {
+                                <option value="@b.BookCode">
+                                    @b.BookCode — @b.Title · @b.AvailableCopies avail.
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="BookCode"></span>
+                        <div class="apple-hint">Only available books are listed.</div>
+                    </div>
+
+                    <button type="submit" class="apple-btn apple-btn-primary apple-btn-lg" style="width: 100%; margin-top: 8px;">
+                        Issue Book
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="apple-card mt-4">
+            <div class="apple-card-body">
+                <h3 style="font-size: 0.96rem; font-weight: 600; margin-bottom: 14px;">
+                    <i class="bi bi-info-circle me-1" style="color: var(--apple-blue);"></i> Library Rules
+                </h3>
+                <ul class="rules-list">
+                    <li><i class="bi bi-check2"></i> Maximum <strong>@Model.MaxBorrowLimit books</strong> per student at a time</li>
+                    <li><i class="bi bi-check2"></i> Loan period is <strong>@Model.LoanPeriodDays days</strong></li>
+                    <li><i class="bi bi-check2"></i> Overdue fine of <strong>₹@Model.FinePerDay.ToString("0.##") per day</strong></li>
+                    <li><i class="bi bi-check2"></i> Same book cannot be issued twice concurrently to the same student</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Books -->
+    <div class="col-lg-7">
+        <div class="apple-card" style="height: 100%;">
+            <div class="apple-card-header">
+                <h3>Available Books</h3>
+                <span class="header-badge">@Model.AvailableBooks.Count</span>
+            </div>
+            <div class="apple-card-body flush" style="max-height: 580px; overflow-y: auto;">
+                @if (Model.AvailableBooks.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="apple-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Copies</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var book in Model.AvailableBooks)
+                                {
+                                    <tr>
+                                        <td><span class="cell-code">@book.BookCode</span></td>
+                                        <td class="cell-title">@book.Title</td>
+                                        <td><div class="cell-subtitle" style="margin-top: 0;">@book.Author</div></td>
+                                        <td><span class="apple-badge apple-badge-green">@book.AvailableCopies</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-journal-x"></i></div>
+                        <p>No books available right now.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

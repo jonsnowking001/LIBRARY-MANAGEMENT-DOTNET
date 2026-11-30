@@ -1,11 +1,109 @@
-<div align="center">
+# Library Management System
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+An Apple-inspired **Library Management System** built from scratch using **C#**, **ASP.NET Core 8.0 MVC**, **Entity Framework Core**, and **SQLite** for managing book catalogs, student members, book issue/return circulation, overdue fines, and library reports.
 
-  <h1>Built with AI Studio</h2>
+## Technology Stack
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Runtime & Language:** .NET 8.0, C# 12
+- **Web Framework:** ASP.NET Core MVC (Razor Views, Tag Helpers, Model Validation, Anti-Forgery Protection)
+- **Data Access:** Entity Framework Core 8.0 (`Microsoft.EntityFrameworkCore.Sqlite`, Migrations, Fluent API, Check & Unique Constraints)
+- **Authentication:** ASP.NET Core Cookie Authentication (`HttpOnly`, `SameSite=Lax`, 4-hour sliding session) with `PasswordHasher<AdminUser>` (PBKDF2)
+- **Frontend:** Razor Views, Custom Apple-Inspired CSS (`wwwroot/css/site.css`), Bootstrap 5 Grid/Modals, Bootstrap Icons, Vanilla JavaScript
+- **Testing:** xUnit + `Microsoft.AspNetCore.Mvc.Testing` + Isolated In-Memory SQLite
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Requirements
 
-</div>
+- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (`8.0.x`)
+- `dotnet-ef` CLI tool (`dotnet tool install --global dotnet-ef --version 8.0.11`)
+
+## Project Structure
+
+```text
+LibraryManagementSystem/
+├── LibraryManagementSystem.sln
+├── README.md
+├── .env.example
+├── .gitignore
+├── LibraryManagementSystem/
+│   ├── Configuration/
+│   │   └── LibraryRulesOptions.cs
+│   ├── Controllers/
+│   │   ├── AccountController.cs
+│   │   ├── BooksController.cs
+│   │   ├── DashboardController.cs
+│   │   ├── IssuesController.cs
+│   │   ├── ReportsController.cs
+│   │   └── StudentsController.cs
+│   ├── Data/
+│   │   ├── LibraryDbContext.cs
+│   │   └── DbInitializer.cs
+│   ├── Migrations/
+│   ├── Models/
+│   ├── Properties/
+│   ├── Services/
+│   ├── ViewModels/
+│   ├── Views/
+│   ├── wwwroot/
+│   ├── appsettings.json
+│   ├── appsettings.Development.json
+│   ├── Program.cs
+│   └── LibraryManagementSystem.csproj
+└── LibraryManagementSystem.Tests/
+    ├── TestHelpers/
+    ├── BookServiceTests.cs
+    ├── CirculationServiceTests.cs
+    ├── DatabaseConstraintsTests.cs
+    ├── FineServiceTests.cs
+    ├── StudentServiceTests.cs
+    ├── WebIntegrationTests.cs
+    └── LibraryManagementSystem.Tests.csproj
+```
+
+## Setup & Running Locally
+
+### 1. Restore Dependencies
+```bash
+dotnet restore
+```
+
+### 2. Build the Solution
+```bash
+dotnet build
+```
+
+### 3. Apply Database Migrations
+```bash
+dotnet ef database update --project LibraryManagementSystem
+```
+*(The application also runs `Database.MigrateAsync()` safely on startup and idempotently seeds sample books and students if the catalog is empty, without overwriting user data or creating default admin passwords.)*
+
+### 4. Create an Administrator Account
+No hardcoded or default administrator credentials are included. Create an administrator account using either:
+
+- **CLI command (recommended):**
+  ```bash
+  dotnet run --project LibraryManagementSystem -- create-admin
+  ```
+- **Or First-Run Browser Setup:** Start the application and navigate to `http://localhost:5000`. When no administrator exists yet, `/Account/Setup` lets you register the initial administrator account and automatically locks itself once created.
+
+### 5. Run the Application
+```bash
+dotnet run --project LibraryManagementSystem
+```
+Open **http://localhost:5000** in your browser.
+
+### 6. Run the Automated Test Suite
+```bash
+dotnet test
+```
+
+## Library Lending Rules
+
+Configurable in `LibraryManagementSystem/appsettings.json` under `LibraryRules`:
+
+| Rule | Default |
+|------|---------|
+| Maximum books per student | `3` |
+| Loan period | `14 days` |
+| Overdue fine | `₹5.00 per day` |
+| Duplicate active issue | Blocked for same student & book |

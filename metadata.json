@@ -1,0 +1,6 @@
+{
+  "name": "Library Management System",
+  "description": "An Apple-inspired ASP.NET Core MVC Library Management System for managing book catalogs, student members, book issue/return circulation, overdue fines, and library reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

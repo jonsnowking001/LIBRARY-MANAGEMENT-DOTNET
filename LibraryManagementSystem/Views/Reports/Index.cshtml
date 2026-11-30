@@ -1,0 +1,405 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "Reports";
+    ViewData["PageTitle"] = "Reports";
+    var categoryColors = new[] { "#0071e3", "#5856d6", "#af52de", "#ff9500", "#34c759", "#ff3b30", "#5ac8fa", "#ff6723" };
+    var branchColors = new[] { "#5856d6", "#0071e3", "#34c759", "#ff9500", "#af52de", "#ff3b30", "#5ac8fa" };
+}
+
+<div class="page-hero">
+    <h1>Reports &amp; Analytics</h1>
+    <p>Insights across your library at a glance.</p>
+</div>
+
+<!-- Statistics Grid -->
+<div class="row g-3 mb-5">
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-blue">
+            <div class="stat-icon icon-blue"><i class="bi bi-journal-richtext"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">@Model.Stats.TotalBookTitles</h3>
+                <p>Total Books (Titles)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-green">
+            <div class="stat-icon icon-green"><i class="bi bi-check2-circle"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">@Model.Stats.AvailableCopies</h3>
+                <p>Available Copies</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-purple">
+            <div class="stat-icon icon-purple"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">@Model.Stats.TotalStudents</h3>
+                <p>Total Students</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-orange">
+            <div class="stat-icon icon-orange"><i class="bi bi-arrow-left-right"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">@Model.Stats.ActiveBorrows</h3>
+                <p>Active Borrows</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-red">
+            <div class="stat-icon icon-red"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">@Model.Stats.OverdueBooks</h3>
+                <p>Overdue Books</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-purple">
+            <div class="stat-icon icon-purple"><i class="bi bi-receipt"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">@Model.Stats.TotalTransactions</h3>
+                <p>Total Transactions</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-blue">
+            <div class="stat-icon icon-blue"><i class="bi bi-box-arrow-right"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">@Model.Stats.IssuedCopies</h3>
+                <p>Copies Currently Out</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-6">
+        <div class="stat-card card-green">
+            <div class="stat-icon icon-green"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-info">
+                <h3 style="font-size: 1.5rem;">₹@Model.Stats.TotalFinesAssessed.ToString("F2")</h3>
+                <p>Total Fines Assessed</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Distribution Charts -->
+<div class="row g-4 mb-5">
+    <div class="col-md-6">
+        <div class="apple-card" style="height: 100%;">
+            <div class="apple-card-header">
+                <h3>Books by Category</h3>
+                <span class="header-badge">@Model.CategoryDistribution.Count</span>
+            </div>
+            <div class="apple-card-body">
+                @if (Model.CategoryDistribution.Any())
+                {
+                    @for (var i = 0; i < Model.CategoryDistribution.Count; i++)
+                    {
+                        var item = Model.CategoryDistribution[i];
+                        var color = categoryColors[i % categoryColors.Length];
+                        <div class="chart-row">
+                            <div class="chart-label">@item.Label</div>
+                            <div class="chart-bar-wrap">
+                                <div class="chart-bar-fill" style="width: @item.Percentage%; background: @color;"></div>
+                            </div>
+                            <div class="chart-value">@item.Count</div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p style="color: var(--apple-gray-1); margin: 0;">No books cataloged yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="apple-card" style="height: 100%;">
+            <div class="apple-card-header">
+                <h3>Students by Branch</h3>
+                <span class="header-badge">@Model.BranchDistribution.Count</span>
+            </div>
+            <div class="apple-card-body">
+                @if (Model.BranchDistribution.Any())
+                {
+                    @for (var i = 0; i < Model.BranchDistribution.Count; i++)
+                    {
+                        var item = Model.BranchDistribution[i];
+                        var color = branchColors[i % branchColors.Length];
+                        <div class="chart-row">
+                            <div class="chart-label">@item.Label</div>
+                            <div class="chart-bar-wrap">
+                                <div class="chart-bar-fill" style="width: @item.Percentage%; background: @color;"></div>
+                            </div>
+                            <div class="chart-value">@item.Count</div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p style="color: var(--apple-gray-1); margin: 0;">No students registered yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Report Switcher -->
+<div class="apple-tabs" role="tablist" aria-label="Report Sections">
+    <button type="button" class="apple-tab-btn active" data-report-tab="overdue">
+        Overdue Books (@Model.OverdueRecords.Count)
+    </button>
+    <button type="button" class="apple-tab-btn" data-report-tab="issued">
+        Issued Books (@Model.IssuedRecords.Count)
+    </button>
+    <button type="button" class="apple-tab-btn" data-report-tab="returned">
+        Returned Books (@Model.ReturnedRecords.Count)
+    </button>
+    <button type="button" class="apple-tab-btn" data-report-tab="availability">
+        Book Availability (@Model.BookAvailability.Count)
+    </button>
+</div>
+
+<!-- Overdue Books Panel -->
+<div data-report-panel="overdue">
+    <div class="apple-card">
+        <div class="apple-card-header" style="@(Model.OverdueRecords.Any() ? "background: rgba(255,59,48,0.06);" : "")">
+            <h3>
+                @if (Model.OverdueRecords.Any())
+                {
+                    <i class="bi bi-exclamation-triangle-fill me-1" style="color: var(--apple-red);"></i>
+                }
+                Overdue Books
+            </h3>
+            <span class="header-badge" style="@(Model.OverdueRecords.Any() ? "background: rgba(255,59,48,0.12); color: var(--apple-red);" : "")">
+                @Model.OverdueRecords.Count
+            </span>
+        </div>
+        <div class="apple-card-body flush">
+            @if (Model.OverdueRecords.Any())
+            {
+                <div class="table-responsive">
+                    <table class="apple-table">
+                        <thead>
+                            <tr>
+                                <th>Record</th>
+                                <th>Student</th>
+                                <th>Book</th>
+                                <th>Due Date</th>
+                                <th>Overdue</th>
+                                <th>Est. Fine</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.OverdueRecords)
+                            {
+                                <tr>
+                                    <td><span class="cell-code">@item.RecordCode</span></td>
+                                    <td class="cell-title">
+                                        <a asp-controller="Students" asp-action="Details" asp-route-id="@item.StudentId" style="color: inherit;">
+                                            @item.StudentName
+                                        </a>
+                                    </td>
+                                    <td>@item.BookTitle</td>
+                                    <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
+                                    <td><span class="apple-badge apple-badge-red">@item.OverdueDays days</span></td>
+                                    <td><span style="color: var(--apple-red); font-weight: 700;">₹@item.EstimatedFine.ToString("F2")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state" style="padding: 40px;">
+                    <div class="empty-icon" style="color: var(--apple-green);"><i class="bi bi-check-circle-fill"></i></div>
+                    <p style="font-weight: 600; color: var(--apple-green);">No overdue books. Everything is on time.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Issued Books Panel -->
+<div data-report-panel="issued" style="display: none;">
+    <div class="apple-card">
+        <div class="apple-card-header">
+            <h3>Currently Issued Books</h3>
+            <span class="header-badge">@Model.IssuedRecords.Count</span>
+        </div>
+        <div class="apple-card-body flush">
+            @if (Model.IssuedRecords.Any())
+            {
+                <div class="table-responsive">
+                    <table class="apple-table">
+                        <thead>
+                            <tr>
+                                <th>Record</th>
+                                <th>Student</th>
+                                <th>Book</th>
+                                <th>Issued</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.IssuedRecords)
+                            {
+                                <tr>
+                                    <td><span class="cell-code">@item.RecordCode</span></td>
+                                    <td class="cell-title">@item.StudentName <span class="cell-subtitle">@item.StudentCode</span></td>
+                                    <td>@item.BookTitle</td>
+                                    <td>@item.IssueDate.ToString("yyyy-MM-dd")</td>
+                                    <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
+                                    <td>
+                                        @if (item.DaysUntilDue < 0)
+                                        {
+                                            <span class="apple-badge apple-badge-red">Overdue @(Math.Abs(item.DaysUntilDue))d</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="apple-badge apple-badge-blue">@item.DaysUntilDue d left</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="bi bi-journal-check"></i></div>
+                    <p>No active issued books right now.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Returned Books Panel -->
+<div data-report-panel="returned" style="display: none;">
+    <div class="apple-card">
+        <div class="apple-card-header">
+            <h3>Returned Books</h3>
+            <span class="header-badge">@Model.ReturnedRecords.Count</span>
+        </div>
+        <div class="apple-card-body flush">
+            @if (Model.ReturnedRecords.Any())
+            {
+                <div class="table-responsive">
+                    <table class="apple-table">
+                        <thead>
+                            <tr>
+                                <th>Record</th>
+                                <th>Student</th>
+                                <th>Book</th>
+                                <th>Issued</th>
+                                <th>Returned</th>
+                                <th>Fine Assessed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ReturnedRecords)
+                            {
+                                <tr>
+                                    <td><span class="cell-code">@item.RecordCode</span></td>
+                                    <td class="cell-title">@item.StudentName</td>
+                                    <td>@item.BookTitle</td>
+                                    <td>@item.IssueDate.ToString("yyyy-MM-dd")</td>
+                                    <td>@(item.ReturnDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                                    <td>
+                                        @if (item.FineAmount > 0)
+                                        {
+                                            <span style="color: var(--apple-red); font-weight: 700;">₹@item.FineAmount.ToString("F2")</span>
+                                        }
+                                        else
+                                        {
+                                            <span style="color: var(--apple-gray-1);">₹0.00</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="bi bi-tray"></i></div>
+                    <p>No returned books recorded yet.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Book Availability Panel -->
+<div data-report-panel="availability" style="display: none;">
+    <div class="apple-card">
+        <div class="apple-card-header">
+            <h3>Book Availability Summary</h3>
+            <span class="header-badge">@Model.BookAvailability.Count titles</span>
+        </div>
+        <div class="apple-card-body flush">
+            @if (Model.BookAvailability.Any())
+            {
+                <div class="table-responsive">
+                    <table class="apple-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Total</th>
+                                <th>Available</th>
+                                <th>Issued</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.BookAvailability)
+                            {
+                                <tr>
+                                    <td><span class="cell-code">@item.BookCode</span></td>
+                                    <td>
+                                        <div class="cell-title">@item.Title</div>
+                                        <div class="cell-subtitle">@item.Author</div>
+                                    </td>
+                                    <td><span class="apple-badge apple-badge-gray">@item.Category</span></td>
+                                    <td>@item.TotalCopies</td>
+                                    <td><span class="apple-badge apple-badge-green">@item.AvailableCopies</span></td>
+                                    <td>
+                                        @if (item.IssuedCopies > 0)
+                                        {
+                                            <span class="apple-badge apple-badge-orange">@item.IssuedCopies</span>
+                                        }
+                                        else
+                                        {
+                                            <span style="color: var(--apple-gray-1);">0</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="bi bi-journal-x"></i></div>
+                    <p>No books in catalog.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

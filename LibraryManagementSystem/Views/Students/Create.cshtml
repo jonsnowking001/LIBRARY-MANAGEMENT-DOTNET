@@ -1,0 +1,74 @@
+@model StudentFormViewModel
+@{
+    ViewData["Title"] = "Register Student";
+    ViewData["PageTitle"] = "Register Student";
+    var branches = new[] { "Computer Science", "Information Technology", "Electronics", "Mechanical", "Civil", "Electrical", "Other" };
+}
+
+@section PageActions {
+    <a asp-controller="Students" asp-action="Index" class="apple-btn apple-btn-ghost apple-btn-sm">
+        <i class="bi bi-arrow-left"></i> Back
+    </a>
+}
+
+<div class="page-hero">
+    <h1>Register a student.</h1>
+    <p>Add a new member to the library.</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="apple-card">
+            <div class="apple-card-body" style="padding: 36px;">
+                <form asp-controller="Students" asp-action="Create" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly"></div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="Name">Student Name <span class="required">*</span></label>
+                        <input asp-for="Name" class="apple-input" placeholder="e.g. Aarav Sharma" />
+                        <span asp-validation-for="Name"></span>
+                    </div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="RollNumber">Roll Number <span class="required">*</span></label>
+                        <input asp-for="RollNumber" class="apple-input" placeholder="e.g. CS2024001" />
+                        <span asp-validation-for="RollNumber"></span>
+                        <div class="apple-hint">Must be unique across all students.</div>
+                    </div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="Branch">Branch <span class="required">*</span></label>
+                        <select asp-for="Branch" class="apple-select">
+                            <option value="">Select branch…</option>
+                            @foreach (var b in branches)
+                            {
+                                <option value="@b">@b</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Branch"></span>
+                    </div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="Email">Email (Optional)</label>
+                        <input asp-for="Email" class="apple-input" placeholder="e.g. student@library.edu" />
+                        <span asp-validation-for="Email"></span>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; margin-top: 28px;">
+                        <button type="submit" class="apple-btn apple-btn-primary apple-btn-lg" style="flex: 1;">
+                            Register Student
+                        </button>
+                        <a asp-controller="Students" asp-action="Index" class="apple-btn apple-btn-secondary apple-btn-lg">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,85 @@
+@model LoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — Library Manager</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--apple-bg); padding: 24px;">
+    <div style="width: 100%; max-width: 420px;">
+        <div style="text-align: center; margin-bottom: 28px;">
+            <div class="login-brand-icon" style="width: 56px; height: 56px; font-size: 1.5rem; margin: 0 auto 14px; border-radius: 16px;">
+                <i class="bi bi-book-half"></i>
+            </div>
+            <h1 style="font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; color: var(--apple-black); margin-bottom: 4px;">
+                Library Manager
+            </h1>
+            <p style="font-size: 0.9rem; color: var(--apple-gray-1); margin: 0;">
+                Administrator Sign In
+            </p>
+        </div>
+
+        @if (TempData["SuccessMessage"] is string successMsg)
+        {
+            <div class="apple-alert apple-alert-success apple-alert-login" role="status">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>@successMsg</span>
+                <button type="button" class="close-btn" onclick="this.parentElement.remove()" aria-label="Close">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        }
+
+        @if (TempData["ErrorMessage"] is string errorMsg)
+        {
+            <div class="apple-alert apple-alert-error apple-alert-login" role="alert">
+                <i class="bi bi-x-circle-fill"></i>
+                <span>@errorMsg</span>
+                <button type="button" class="close-btn" onclick="this.parentElement.remove()" aria-label="Close">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        }
+
+        <div class="apple-card">
+            <div class="apple-card-body" style="padding: 36px;">
+                <form asp-controller="Account" asp-action="Login" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="Username">Username <span class="required">*</span></label>
+                        <input asp-for="Username" class="apple-input" autocomplete="username" autofocus placeholder="Enter administrator username" />
+                        <span asp-validation-for="Username"></span>
+                    </div>
+
+                    <div class="apple-form-group" style="margin-bottom: 26px;">
+                        <label class="apple-label" asp-for="Password">Password <span class="required">*</span></label>
+                        <input asp-for="Password" class="apple-input" autocomplete="current-password" placeholder="Enter password" />
+                        <span asp-validation-for="Password"></span>
+                    </div>
+
+                    <button type="submit" class="apple-btn apple-btn-primary apple-btn-lg" style="width: 100%;">
+                        <i class="bi bi-shield-lock"></i> Sign In
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <p style="text-align: center; font-size: 0.78rem; color: var(--apple-gray-1); margin-top: 20px;">
+            Protected administrative portal · Authorized access only
+        </p>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+</body>
+</html>

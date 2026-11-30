@@ -1,0 +1,125 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Library Manager</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon"><i class="bi bi-book-half"></i></div>
+            <div>
+                <span class="brand-text">Library</span>
+                <span class="brand-sub">Management System</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Primary Navigation">
+            <div class="sidebar-section-label">Overview</div>
+            <a asp-controller="Dashboard" asp-action="Index"
+               class="nav-link @(currentController == "Dashboard" ? "active" : "")">
+                <i class="bi bi-square-half"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <div class="sidebar-section-label">Manage</div>
+            <a asp-controller="Books" asp-action="Index"
+               class="nav-link @(currentController == "Books" ? "active" : "")">
+                <i class="bi bi-journal-richtext"></i>
+                <span>Books</span>
+            </a>
+            <a asp-controller="Students" asp-action="Index"
+               class="nav-link @(currentController == "Students" ? "active" : "")">
+                <i class="bi bi-people"></i>
+                <span>Students</span>
+            </a>
+
+            <div class="sidebar-section-label">Transactions</div>
+            <a asp-controller="Issues" asp-action="Issue"
+               class="nav-link @(currentController == "Issues" && currentAction == "Issue" ? "active" : "")">
+                <i class="bi bi-arrow-up-right-square"></i>
+                <span>Issue Book</span>
+            </a>
+            <a asp-controller="Issues" asp-action="Return"
+               class="nav-link @(currentController == "Issues" && currentAction == "Return" ? "active" : "")">
+                <i class="bi bi-arrow-down-left-square"></i>
+                <span>Return Book</span>
+            </a>
+
+            <div class="sidebar-section-label">Insights</div>
+            <a asp-controller="Reports" asp-action="Index"
+               class="nav-link @(currentController == "Reports" ? "active" : "")">
+                <i class="bi bi-graph-up-arrow"></i>
+                <span>Reports</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="sidebar-user-row">
+                    <span class="sidebar-username" title="@User.Identity.Name">
+                        <i class="bi bi-person-circle me-1"></i>@User.Identity.Name
+                    </span>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="sidebar-logout-btn" title="Sign Out">
+                            <i class="bi bi-box-arrow-right"></i> <span>Logout</span>
+                        </button>
+                    </form>
+                </div>
+            }
+            <small>Library Manager · ASP.NET Core</small>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="topbar">
+            <h4 class="page-title">@(ViewData["PageTitle"] ?? ViewData["Title"] ?? "Dashboard")</h4>
+            <div class="topbar-actions">
+                @await RenderSectionAsync("PageActions", required: false)
+            </div>
+        </header>
+
+        @if (TempData["SuccessMessage"] is string successMsg)
+        {
+            <div class="apple-alert apple-alert-success" role="status">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>@successMsg</span>
+                <button type="button" class="close-btn" onclick="this.parentElement.remove()" aria-label="Close">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        }
+
+        @if (TempData["ErrorMessage"] is string errorMsg)
+        {
+            <div class="apple-alert apple-alert-error" role="alert">
+                <i class="bi bi-x-circle-fill"></i>
+                <span>@errorMsg</span>
+                <button type="button" class="close-btn" onclick="this.parentElement.remove()" aria-label="Close">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        }
+
+        <main class="content-area">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

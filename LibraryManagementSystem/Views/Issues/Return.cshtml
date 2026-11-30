@@ -1,0 +1,135 @@
+@model ReturnBookViewModel
+@{
+    ViewData["Title"] = "Return Book";
+    ViewData["PageTitle"] = "Return Book";
+}
+
+<div class="page-hero">
+    <h1>Return a book.</h1>
+    <p>Process a book return and calculate any overdue fines.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Return Form -->
+    <div class="col-lg-5">
+        <div class="apple-card">
+            <div class="apple-card-header" style="background: var(--apple-green); border: none;">
+                <h3 style="color: #fff;"><i class="bi bi-arrow-down-left-square me-1"></i> Return Form</h3>
+            </div>
+            <div class="apple-card-body" style="padding: 30px;">
+                <form asp-controller="Issues" asp-action="Return" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly"></div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="StudentCode">Student ID <span class="required">*</span></label>
+                        <input asp-for="StudentCode" class="apple-input" placeholder="e.g. S001" list="student-list" />
+                        <span asp-validation-for="StudentCode"></span>
+                        <datalist id="student-list">
+                            @foreach (var item in Model.ActiveRecords.DistinctBy(r => r.StudentCode))
+                            {
+                                <option value="@item.StudentCode">@item.StudentName</option>
+                            }
+                        </datalist>
+                    </div>
+
+                    <div class="apple-form-group">
+                        <label class="apple-label" asp-for="BookCode">Book ID <span class="required">*</span></label>
+                        <input asp-for="BookCode" class="apple-input" placeholder="e.g. B001" list="book-list" />
+                        <span asp-validation-for="BookCode"></span>
+                        <datalist id="book-list">
+                            @foreach (var item in Model.ActiveRecords.DistinctBy(r => r.BookCode))
+                            {
+                                <option value="@item.BookCode">@item.BookTitle</option>
+                            }
+                        </datalist>
+                        <div class="apple-hint">Tip: Click any row in "Currently Issued" to prefill IDs.</div>
+                    </div>
+
+                    <button type="submit" class="apple-btn apple-btn-success apple-btn-lg" style="width: 100%; margin-top: 8px;">
+                        Return Book
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Currently Issued -->
+    <div class="col-lg-7">
+        <div class="apple-card" style="height: 100%;">
+            <div class="apple-card-header">
+                <h3>Currently Issued</h3>
+                <span class="header-badge">@Model.ActiveRecords.Count</span>
+            </div>
+            <div class="apple-card-body flush" style="max-height: 580px; overflow-y: auto;">
+                @if (Model.ActiveRecords.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="apple-table">
+                            <thead>
+                                <tr>
+                                    <th>Record</th>
+                                    <th>Student</th>
+                                    <th>Book</th>
+                                    <th>Due</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.ActiveRecords)
+                                {
+                                    <tr class="clickable-row"
+                                        data-return-student="@item.StudentCode"
+                                        data-return-book="@item.BookCode"
+                                        title="Click to select for return">
+                                        <td><span class="cell-code">@item.RecordCode</span></td>
+                                        <td>
+                                            <div class="cell-title">@item.StudentName</div>
+                                            <div class="cell-subtitle">@item.StudentCode</div>
+                                        </td>
+                                        <td>
+                                            <div class="cell-title">@item.BookTitle</div>
+                                            <div class="cell-subtitle">@item.BookCode</div>
+                                        </td>
+                                        <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
+                                        <td>
+                                            @if (item.DaysUntilDue < 0)
+                                            {
+                                                <span class="apple-badge apple-badge-red">
+                                                    <i class="bi bi-exclamation-circle-fill"></i> Overdue @(Math.Abs(item.DaysUntilDue))d
+                                                </span>
+                                            }
+                                            else if (item.DaysUntilDue <= 3)
+                                            {
+                                                <span class="apple-badge apple-badge-orange">
+                                                    <i class="bi bi-clock-fill"></i> @item.DaysUntilDue d left
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="apple-badge apple-badge-blue">
+                                                    <i class="bi bi-clock-fill"></i> @item.DaysUntilDue d left
+                                                </span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-check-circle" style="color: var(--apple-green);"></i></div>
+                        <p>All books have been returned. Nothing outstanding.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
