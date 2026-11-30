@@ -107,3 +107,32 @@ Configurable in `LibraryManagementSystem/appsettings.json` under `LibraryRules`:
 | Loan period | `14 days` |
 | Overdue fine | `₹5.00 per day` |
 | Duplicate active issue | Blocked for same student & book |
+
+## Production & Container Deployment
+
+Publish the Release build:
+```bash
+dotnet publish LibraryManagementSystem/LibraryManagementSystem.csproj --configuration Release --output ./publish
+```
+
+Run the published application in a Linux/container environment:
+```bash
+ASPNETCORE_ENVIRONMENT=Production \
+ASPNETCORE_URLS=http://0.0.0.0:8080 \
+ConnectionStrings__DefaultConnection="Data Source=/data/library.db" \
+LibraryRules__LoanPeriodDays=14 \
+LibraryRules__MaxBorrowLimit=3 \
+LibraryRules__FinePerDay=5.00 \
+dotnet ./publish/LibraryManagementSystem.dll
+```
+
+### Environment Variables
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `ASPNETCORE_ENVIRONMENT` | Runtime environment mode | `Production` |
+| `ASPNETCORE_URLS` | Listening URL and port | `http://0.0.0.0:8080` |
+| `ConnectionStrings__DefaultConnection` | SQLite database connection string (parent directory is created automatically) | `Data Source=library.db` |
+| `LibraryRules__LoanPeriodDays` | Default loan duration in days | `14` |
+| `LibraryRules__MaxBorrowLimit` | Maximum active borrows per student | `3` |
+| `LibraryRules__FinePerDay` | Daily overdue fine rate | `5.00` |

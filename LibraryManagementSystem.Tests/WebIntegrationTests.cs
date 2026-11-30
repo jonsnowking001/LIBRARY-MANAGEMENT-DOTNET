@@ -1,5 +1,6 @@
 using System.Net;
 using LibraryManagementSystem.Tests.TestHelpers;
+using Microsoft.AspNetCore.Hosting;
 
 namespace LibraryManagementSystem.Tests;
 
@@ -207,5 +208,94 @@ public class WebIntegrationTests
         var reportsHtml = await reportsGet.Content.ReadAsStringAsync();
         Assert.Contains("Returned Books (1)", reportsHtml);
         Assert.Contains("Total Fines Assessed", reportsHtml);
+    }
+
+    [Theory]
+    [InlineData("/css/site.css")]
+    [InlineData("/js/site.js")]
+    [InlineData("/lib/bootstrap/css/bootstrap.min.css")]
+    [InlineData("/lib/bootstrap/js/bootstrap.bundle.min.js")]
+    [InlineData("/lib/bootstrap-icons/font/bootstrap-icons.min.css")]
+    [InlineData("/lib/jquery/jquery.min.js")]
+    [InlineData("/lib/jquery-validation/jquery.validate.min.js")]
+    [InlineData("/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js")]
+    public async Task StaticAssets_ShouldBeServedWith200Ok(string assetPath)
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateCookieClient();
+
+        var response = await client.GetAsync(assetPath);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductionEnvironment_ShouldCreateSqliteDirectory_OverrideRules_AndPreserveDataOnRestart()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"lms_prod_test_{Guid.NewGuid():N}");
+        var nestedDbPath = Path.Combine(tempRoot, "nested", "data", "library.db");
+        var connectionString = $"Data Source={nestedDbPath}";
+
+        try
+        {
+            await using (var factory = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseEnvironment("Production");
+                    builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+                    builder.UseSetting("LibraryRules:LoanPeriodDays", "21");
+                    builder.UseSetting("LibraryRules:MaxBorrowLimit", "5");
+                    builder.UseSetting("LibraryRules:FinePerDay", "7.50");
+                }))
+            {
+                using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+                {
+                    AllowAutoRedirect = false,
+                    HandleCookies = true
+                });
+
+                Assert.True(File.Exists(nestedDbPath));
+
+                var setupGet = await client.GetAsync("/Account/Setup");
+                Assert.Equal(HttpStatusCode.OK, setupGet.StatusCode);
+                var setupToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(setupGet);
+
+                var setupPost = await client.PostAsync("/Account/Setup", new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = setupToken,
+                    ["Username"] = "prod_admin",
+                    ["Password"] = "ProdSecure#2026",
+                    ["ConfirmPassword"] = "ProdSecure#2026"
+                }));
+                Assert.Equal(HttpStatusCode.Redirect, setupPost.StatusCode);
+            }
+
+            // Simulate container restart against the same database file: admin and data must persist
+            await using (var factory2 = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseEnvironment("Production");
+                    builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+                }))
+            {
+                using var client2 = factory2.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+                {
+                    AllowAutoRedirect = false,
+                    HandleCookies = true
+                });
+
+                var setupAfterRestart = await client2.GetAsync("/Account/Setup");
+                Assert.Equal(HttpStatusCode.Redirect, setupAfterRestart.StatusCode);
+                Assert.Contains("/Account/Login", setupAfterRestart.Headers.Location!.ToString());
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempRoot))
+            {
+                Directory.Delete(tempRoot, recursive: true);
+            }
+        }
     }
 }

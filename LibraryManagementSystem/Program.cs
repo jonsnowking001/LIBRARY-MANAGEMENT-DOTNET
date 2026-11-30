@@ -6,9 +6,16 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+var cwdWebRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+var baseWebRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+var appOptions = !Directory.Exists(cwdWebRoot) && Directory.Exists(baseWebRoot)
+    ? new WebApplicationOptions { Args = args, WebRootPath = baseWebRoot }
+    : new WebApplicationOptions { Args = args };
+
+var builder = WebApplication.CreateBuilder(appOptions);
 
 // Configuration
 builder.Services.Configure<LibraryRulesOptions>(
@@ -17,13 +24,16 @@ builder.Services.Configure<LibraryRulesOptions>(
 // Database
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=library.db";
+EnsureSqliteDirectoryExists(connectionString);
 builder.Services.AddDbContext<LibraryDbContext>(options =>
     options.UseSqlite(connectionString));
 
-// Reverse proxy support (preserve original host behind nginx/Cloud Run)
+// Reverse proxy support (preserve original host/scheme behind nginx/Cloud Run)
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedFor;
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedHost
+        | ForwardedHeaders.XForwardedFor
+        | ForwardedHeaders.XForwardedProto;
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
 });
@@ -74,10 +84,15 @@ builder.Services.Configure<CookiePolicyOptions>(options =>
 {
     options.OnAppendCookie = ctx =>
     {
-        var host = ctx.Context.Request.Host.Host;
-        if (!string.IsNullOrEmpty(host) &&
-            !host.Equals("localhost", StringComparison.OrdinalIgnoreCase) &&
-            !host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase))
+        var request = ctx.Context.Request;
+        var host = request.Host.Host;
+        var isCloudRunPreview = !string.IsNullOrEmpty(host) &&
+            host.EndsWith(".run.app", StringComparison.OrdinalIgnoreCase);
+        var isHttpsIframe = request.IsHttps &&
+            request.Headers.TryGetValue("Sec-Fetch-Dest", out var fetchDest) &&
+            string.Equals(fetchDest.ToString(), "iframe", StringComparison.OrdinalIgnoreCase);
+
+        if (isCloudRunPreview || isHttpsIframe)
         {
             ctx.CookieOptions.SameSite = SameSiteMode.None;
             ctx.CookieOptions.Secure = true;
@@ -219,6 +234,25 @@ static string ReadMaskedInput()
         }
     }
     return new string(chars.ToArray());
+}
+
+static void EnsureSqliteDirectoryExists(string connectionString)
+{
+    var sqliteBuilder = new SqliteConnectionStringBuilder(connectionString);
+    var dataSource = sqliteBuilder.DataSource;
+    if (string.IsNullOrWhiteSpace(dataSource) ||
+        string.Equals(dataSource, ":memory:", StringComparison.OrdinalIgnoreCase) ||
+        dataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+    {
+        return;
+    }
+
+    var fullPath = Path.GetFullPath(dataSource);
+    var directory = Path.GetDirectoryName(fullPath);
+    if (!string.IsNullOrEmpty(directory))
+    {
+        Directory.CreateDirectory(directory);
+    }
 }
 
 public partial class Program { }

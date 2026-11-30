@@ -35,3 +35,4 @@ coverage/
 Thumbs.db
 *.log
 logs/
+node_modules/
