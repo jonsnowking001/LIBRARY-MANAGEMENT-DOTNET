@@ -21,7 +21,7 @@ public class DashboardController : Controller
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var model = await _reportService.GetDashboardAsync(cancellationToken: cancellationToken);
-        return View(model);
+        return this.ViewOrPartial("Index", "_IndexContent", model, "Dashboard");
     }
 
     [AllowAnonymous]

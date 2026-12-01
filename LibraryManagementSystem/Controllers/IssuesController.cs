@@ -19,7 +19,7 @@ public class IssuesController : Controller
     public async Task<IActionResult> Issue(CancellationToken cancellationToken)
     {
         var model = await _circulationService.GetIssuePageDataAsync(cancellationToken);
-        return View(model);
+        return this.ViewOrPartial("Issue", "_IssueContent", model, "Issue Book");
     }
 
     [HttpPost]
@@ -50,7 +50,7 @@ public class IssuesController : Controller
     public async Task<IActionResult> Return(CancellationToken cancellationToken)
     {
         var model = await _circulationService.GetReturnPageDataAsync(cancellationToken: cancellationToken);
-        return View(model);
+        return this.ViewOrPartial("Return", "_ReturnContent", model, "Return Book");
     }
 
     [HttpPost]

@@ -18,7 +18,7 @@ public class ReportsController : Controller
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var model = await _reportService.GetReportsAsync(cancellationToken: cancellationToken);
-        return View(model);
+        return this.ViewOrPartial("Index", "_IndexContent", model, "Reports");
     }
 }
 

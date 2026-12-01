@@ -488,4 +488,123 @@ public class WebIntegrationTests
             conn.Dispose();
         }
     }
+
+    [Fact]
+    public async Task PartialNavigation_NormalVsPartialRequests_ShouldReturnOnlyContent()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateCookieClient();
+
+        var setupGet = await client.GetAsync("/Account/Setup");
+        var setupToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(setupGet);
+        await client.PostAsync("/Account/Setup", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = setupToken,
+            ["Username"] = "partial_admin",
+            ["Password"] = "PartialPass#2026",
+            ["ConfirmPassword"] = "PartialPass#2026"
+        }));
+
+        var loginGet = await client.GetAsync("/Account/Login");
+        var loginToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(loginGet);
+        await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = loginToken,
+            ["Username"] = "partial_admin",
+            ["Password"] = "PartialPass#2026"
+        }));
+
+        var routes = new[] { "/", "/Students", "/Books", "/Reports", "/Issues/Issue", "/Issues/Return" };
+        foreach (var route in routes)
+        {
+            var fullResp = await client.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, fullResp.StatusCode);
+            var fullHtml = await fullResp.Content.ReadAsStringAsync();
+            Assert.Contains("<!DOCTYPE html>", fullHtml);
+            Assert.Contains("<aside class=\"sidebar\">", fullHtml);
+
+            using var partialReq = new HttpRequestMessage(HttpMethod.Get, route);
+            partialReq.Headers.Add("X-Partial-Request", "true");
+            var partialResp = await client.SendAsync(partialReq);
+            Assert.Equal(HttpStatusCode.OK, partialResp.StatusCode);
+            Assert.Equal("true", partialResp.Headers.GetValues("X-Partial-Response").Single());
+            Assert.True(partialResp.Headers.Contains("X-Page-Title"));
+            Assert.True(partialResp.Headers.Contains("X-Document-Title"));
+            Assert.Contains("X-Partial-Request", partialResp.Headers.Vary);
+            Assert.True(partialResp.Headers.CacheControl?.NoStore ?? false);
+
+            var partialHtml = await partialResp.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("<!DOCTYPE", partialHtml, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("<aside class=\"sidebar\">", partialHtml);
+            Assert.True(partialHtml.Length < fullHtml.Length);
+        }
+
+        // Validation scripts remain scoped to form views only
+        var studentsFull = await client.GetStringAsync("/Students");
+        Assert.DoesNotContain("jquery.validate.min.js", studentsFull);
+
+        var issueFull = await client.GetStringAsync("/Issues/Issue");
+        Assert.Contains("jquery.validate.min.js", issueFull);
+    }
+
+    [Theory]
+    [InlineData("/Students")]
+    [InlineData("/Books")]
+    [InlineData("/Reports")]
+    public async Task PartialNavigation_WhenUnauthenticated_ShouldRedirectToLogin(string path)
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateCookieClient();
+
+        using var req = new HttpRequestMessage(HttpMethod.Get, path);
+        req.Headers.Add("X-Partial-Request", "true");
+
+        var response = await client.SendAsync(req);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+        Assert.Contains("/Account/Login", response.Headers.Location.ToString());
+        Assert.False(response.Headers.Contains("X-Partial-Response"));
+    }
+
+    [Fact]
+    public async Task PartialNavigation_AfterLogout_ShouldRedirectToLogin()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateCookieClient();
+
+        var setupGet = await client.GetAsync("/Account/Setup");
+        var setupToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(setupGet);
+        await client.PostAsync("/Account/Setup", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = setupToken,
+            ["Username"] = "expire_admin",
+            ["Password"] = "ExpirePass#2026",
+            ["ConfirmPassword"] = "ExpirePass#2026"
+        }));
+
+        var loginGet = await client.GetAsync("/Account/Login");
+        var loginToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(loginGet);
+        await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = loginToken,
+            ["Username"] = "expire_admin",
+            ["Password"] = "ExpirePass#2026"
+        }));
+
+        var dashboard = await client.GetAsync("/");
+        var logoutToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(dashboard);
+        await client.PostAsync("/Account/Logout", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = logoutToken
+        }));
+
+        using var partialAfterLogout = new HttpRequestMessage(HttpMethod.Get, "/Students");
+        partialAfterLogout.Headers.Add("X-Partial-Request", "true");
+        var response = await client.SendAsync(partialAfterLogout);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+        Assert.Contains("/Account/Login", response.Headers.Location.ToString());
+    }
 }

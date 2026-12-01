@@ -1,0 +1,103 @@
+﻿@model StudentListViewModel
+@if (Context.Request.IsPartialRequest())
+{
+    <template data-page-actions>
+    <a asp-controller="Students" asp-action="Create" class="apple-btn apple-btn-primary apple-btn-sm">
+        <i class="bi bi-plus"></i> Register
+    </a>
+    </template>
+}
+
+<div class="page-hero">
+    <h1>Students</h1>
+    <p>All registered members of your library.</p>
+</div>
+
+<!-- Search -->
+<form method="get" asp-controller="Students" asp-action="Index" class="mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-8">
+            <div class="apple-search-bar">
+                <i class="bi bi-search"></i>
+                <input type="text" name="search" placeholder="Search by name, roll number, ID, or branchâ€¦" value="@Model.Search" />
+                <button type="submit" class="apple-btn apple-btn-primary apple-btn-sm">Search</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <span style="font-size: 0.84rem; color: var(--apple-gray-1); font-weight: 500;">
+                @Model.Students.Count student@(Model.Students.Count == 1 ? "" : "s")
+            </span>
+        </div>
+    </div>
+</form>
+
+<!-- Student Cards Grid -->
+@if (Model.Students.Any())
+{
+    <div class="row g-4">
+        @foreach (var student in Model.Students)
+        {
+            var initial = string.IsNullOrWhiteSpace(student.Name) ? "?" : student.Name[..1].ToUpperInvariant();
+            var pct = student.MaxBorrowLimit > 0 ? (int)Math.Round(student.ActiveBorrowCount * 100.0 / student.MaxBorrowLimit) : 0;
+            var quotaColor = student.ActiveBorrowCount >= student.MaxBorrowLimit ? "var(--apple-red)" :
+                             student.ActiveBorrowCount > 0 ? "var(--apple-orange)" : "var(--apple-green)";
+            var barClass = pct >= 100 ? "bar-red" : pct > 0 ? "bar-orange" : "bar-green";
+
+            <div class="col-lg-4 col-md-6">
+                <div class="student-card">
+                    <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 18px;">
+                        <div class="student-avatar">@initial</div>
+                        <div style="min-width: 0; flex: 1;">
+                            <h6 style="font-size: 1rem; font-weight: 600; margin: 0; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                @student.Name
+                            </h6>
+                            <span class="cell-code" style="margin-top: 4px;">@student.StudentCode</span>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.8rem; color: var(--apple-gray-1);">Roll Number</span>
+                            <span style="font-size: 0.82rem; font-weight: 600;">@student.RollNumber</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.8rem; color: var(--apple-gray-1);">Branch</span>
+                            <span class="apple-badge apple-badge-purple" style="font-size: 0.72rem;">@student.Branch</span>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                                <span style="font-size: 0.8rem; color: var(--apple-gray-1);">Books Borrowed</span>
+                                <span style="font-size: 0.8rem; font-weight: 700; color: @quotaColor;">
+                                    @student.ActiveBorrowCount / @student.MaxBorrowLimit
+                                </span>
+                            </div>
+                            <div class="apple-progress">
+                                <div class="apple-progress-bar @barClass" style="width: @pct%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <a asp-controller="Students" asp-action="Details" asp-route-id="@student.Id"
+                           class="apple-btn apple-btn-ghost apple-btn-sm" style="flex: 1;">
+                            <i class="bi bi-eye"></i> View History
+                        </a>
+                        <a asp-controller="Students" asp-action="Edit" asp-route-id="@student.Id"
+                           class="apple-btn apple-btn-secondary apple-btn-sm" title="Edit Student">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="apple-card">
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-people"></i></div>
+            <p>No students found. @(string.IsNullOrWhiteSpace(Model.Search) ? "Register your first student." : "Try a different search.")</p>
+        </div>
+    </div>
+}

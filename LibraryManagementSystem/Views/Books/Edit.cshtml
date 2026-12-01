@@ -2,7 +2,6 @@
 @{
     ViewData["Title"] = "Edit Book";
     ViewData["PageTitle"] = "Edit Book";
-    var categories = new[] { "Computer Science", "Technology", "Science", "Fiction", "History", "Mathematics", "Engineering", "Other" };
 }
 
 @section PageActions {
@@ -11,104 +10,7 @@
     </a>
 }
 
-<div class="page-hero">
-    <h1>Edit book.</h1>
-    <p>Update catalog details and copy inventory for <span class="cell-code">@Model.BookCode</span></p>
-</div>
-
-<div class="row justify-content-center">
-    <div class="col-lg-7 col-md-9">
-        <div class="apple-card">
-            <div class="apple-card-body" style="padding: 36px;">
-                <form asp-controller="Books" asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate>
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Id" />
-                    <input type="hidden" asp-for="BookCode" />
-                    <div asp-validation-summary="ModelOnly"></div>
-
-                    <div class="apple-form-group">
-                        <label class="apple-label" asp-for="Title">Book Title <span class="required">*</span></label>
-                        <input asp-for="Title" class="apple-input" />
-                        <span asp-validation-for="Title"></span>
-                    </div>
-
-                    <div class="apple-form-group">
-                        <label class="apple-label" asp-for="Author">Author <span class="required">*</span></label>
-                        <input asp-for="Author" class="apple-input" />
-                        <span asp-validation-for="Author"></span>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="apple-form-group">
-                                <label class="apple-label" asp-for="Category">Category / Genre <span class="required">*</span></label>
-                                <select asp-for="Category" class="apple-select">
-                                    <option value="">Select category…</option>
-                                    @foreach (var cat in categories)
-                                    {
-                                        <option value="@cat">@cat</option>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(Model.Category) && !categories.Contains(Model.Category))
-                                    {
-                                        <option value="@Model.Category">@Model.Category</option>
-                                    }
-                                </select>
-                                <span asp-validation-for="Category"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="apple-form-group">
-                                <label class="apple-label" asp-for="Isbn">ISBN (Optional)</label>
-                                <input asp-for="Isbn" class="apple-input" />
-                                <span asp-validation-for="Isbn"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-md-5">
-                            <div class="apple-form-group">
-                                <label class="apple-label" asp-for="Publisher">Publisher</label>
-                                <input asp-for="Publisher" class="apple-input" />
-                                <span asp-validation-for="Publisher"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="apple-form-group">
-                                <label class="apple-label" asp-for="PublicationYear">Publication Year</label>
-                                <input asp-for="PublicationYear" type="number" class="apple-input" />
-                                <span asp-validation-for="PublicationYear"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="apple-form-group">
-                                <label class="apple-label" asp-for="TotalCopies">Total Copies <span class="required">*</span></label>
-                                <input asp-for="TotalCopies" type="number" min="@Math.Max(1, Model.IssuedCopies)" max="1000" class="apple-input" />
-                                <span asp-validation-for="TotalCopies"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    @if (Model.IssuedCopies > 0)
-                    {
-                        <div class="apple-hint">
-                            Currently <strong>@Model.IssuedCopies</strong> copy/copies issued. Available copies will automatically adjust based on total copies.
-                        </div>
-                    }
-
-                    <div style="display: flex; gap: 12px; margin-top: 28px;">
-                        <button type="submit" class="apple-btn apple-btn-primary apple-btn-lg" style="flex: 1;">
-                            Save Changes
-                        </button>
-                        <a asp-controller="Books" asp-action="Index" class="apple-btn apple-btn-secondary apple-btn-lg">
-                            Cancel
-                        </a>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+<partial name="_EditContent" />
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

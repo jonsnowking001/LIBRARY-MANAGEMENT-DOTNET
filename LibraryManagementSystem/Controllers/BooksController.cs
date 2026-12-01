@@ -19,13 +19,17 @@ public class BooksController : Controller
     public async Task<IActionResult> Index(string? search, string? filter, string? category, CancellationToken cancellationToken)
     {
         var model = await _bookService.GetCatalogAsync(search, filter, category, cancellationToken);
-        return View(model);
+        return this.ViewOrPartial("Index", "_IndexContent", model, "Books");
     }
 
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new BookFormViewModel { TotalCopies = 1, AvailableCopies = 1 });
+        return this.ViewOrPartial(
+            "Create",
+            "_CreateContent",
+            new BookFormViewModel { TotalCopies = 1, AvailableCopies = 1 },
+            "Add Book");
     }
 
     [HttpPost]
@@ -74,7 +78,7 @@ public class BooksController : Controller
             IssuedCopies = book.IssuedCopies
         };
 
-        return View(model);
+        return this.ViewOrPartial("Edit", "_EditContent", model, "Edit Book");
     }
 
     [HttpPost]

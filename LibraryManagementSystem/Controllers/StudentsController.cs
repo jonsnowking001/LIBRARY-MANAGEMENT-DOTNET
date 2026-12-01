@@ -19,13 +19,13 @@ public class StudentsController : Controller
     public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
     {
         var model = await _studentService.GetStudentsAsync(search, cancellationToken);
-        return View(model);
+        return this.ViewOrPartial("Index", "_IndexContent", model, "Students");
     }
 
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new StudentFormViewModel());
+        return this.ViewOrPartial("Create", "_CreateContent", new StudentFormViewModel(), "Register Student");
     }
 
     [HttpPost]
@@ -69,7 +69,7 @@ public class StudentsController : Controller
             Email = student.Email
         };
 
-        return View(model);
+        return this.ViewOrPartial("Edit", "_EditContent", model, "Edit Student");
     }
 
     [HttpPost]
@@ -105,6 +105,6 @@ public class StudentsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        return View(model);
+        return this.ViewOrPartial("Details", "_DetailsContent", model, "Student Profile", model.Name);
     }
 }

@@ -1,0 +1,190 @@
+﻿@model DashboardViewModel
+
+
+<div class="page-hero">
+    <h1>Welcome back.</h1>
+    <p>Here's what's happening in your library today.</p>
+</div>
+
+<!-- Primary Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card card-blue">
+            <div class="stat-icon icon-blue"><i class="bi bi-journal-richtext"></i></div>
+            <div class="stat-info">
+                <h3>@Model.Stats.TotalBookTitles</h3>
+                <p>Total Books (@Model.Stats.TotalCopies copies)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card card-green">
+            <div class="stat-icon icon-green"><i class="bi bi-check2-circle"></i></div>
+            <div class="stat-info">
+                <h3>@Model.Stats.AvailableCopies</h3>
+                <p>Available Books</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card card-orange">
+            <div class="stat-icon icon-orange"><i class="bi bi-arrow-left-right"></i></div>
+            <div class="stat-info">
+                <h3>@Model.Stats.ActiveBorrows</h3>
+                <p>Active Issues (@Model.Stats.IssuedCopies issued)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card card-red">
+            <div class="stat-icon icon-red"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="stat-info">
+                <h3>@Model.Stats.OverdueBooks</h3>
+                <p>Overdue Books</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Metrics Row -->
+<div class="row g-3 mb-5">
+    <div class="col-md-4 col-sm-6">
+        <div class="stat-card card-purple">
+            <div class="stat-icon icon-purple"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-info">
+                <h3>@Model.Stats.TotalStudents</h3>
+                <p>Total Students</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-sm-6">
+        <div class="stat-card card-blue">
+            <div class="stat-icon icon-blue"><i class="bi bi-box-arrow-right"></i></div>
+            <div class="stat-info">
+                <h3>@Model.Stats.IssuedCopies</h3>
+                <p>Issued Books</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-sm-12">
+        <div class="stat-card card-green">
+            <div class="stat-icon icon-green"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-info">
+                <h3>â‚¹@Model.Stats.TotalFinesAssessed.ToString("F2")</h3>
+                <p>Total Fines Assessed</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions + Recent Transactions -->
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="page-hero" style="margin-bottom: 18px;">
+            <h2 style="font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; margin: 0;">Quick Actions</h2>
+        </div>
+        <div class="d-flex flex-column gap-3">
+            <a asp-controller="Issues" asp-action="Issue" class="action-card">
+                <div class="action-icon" style="background: rgba(0,113,227,0.1); color: var(--apple-blue);">
+                    <i class="bi bi-arrow-up-right-square"></i>
+                </div>
+                <div class="action-text">
+                    <h6>Issue a Book</h6>
+                    <small>Lend a book to a student</small>
+                </div>
+            </a>
+            <a asp-controller="Issues" asp-action="Return" class="action-card">
+                <div class="action-icon" style="background: rgba(52,199,89,0.1); color: var(--apple-green);">
+                    <i class="bi bi-arrow-down-left-square"></i>
+                </div>
+                <div class="action-text">
+                    <h6>Return a Book</h6>
+                    <small>Process a book return</small>
+                </div>
+            </a>
+            <a asp-controller="Books" asp-action="Create" class="action-card">
+                <div class="action-icon" style="background: rgba(175,82,222,0.1); color: var(--apple-purple);">
+                    <i class="bi bi-plus-square"></i>
+                </div>
+                <div class="action-text">
+                    <h6>Add New Book</h6>
+                    <small>Expand the catalog</small>
+                </div>
+            </a>
+            <a asp-controller="Students" asp-action="Create" class="action-card">
+                <div class="action-icon" style="background: rgba(255,149,0,0.1); color: var(--apple-orange);">
+                    <i class="bi bi-person-plus"></i>
+                </div>
+                <div class="action-text">
+                    <h6>Register Student</h6>
+                    <small>Add a new member</small>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="apple-card">
+            <div class="apple-card-header">
+                <h3>Recent Transactions</h3>
+                <span class="header-badge">Last 5</span>
+            </div>
+            <div class="apple-card-body flush">
+                @if (Model.RecentTransactions.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="apple-table">
+                            <thead>
+                                <tr>
+                                    <th>Record</th>
+                                    <th>Student</th>
+                                    <th>Book</th>
+                                    <th>Issued</th>
+                                    <th>Due</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.RecentTransactions)
+                                {
+                                    <tr>
+                                        <td><span class="cell-code">@item.RecordCode</span></td>
+                                        <td class="cell-title">
+                                            <a asp-controller="Students" asp-action="Details" asp-route-id="@item.StudentId" style="color: inherit;">
+                                                @item.StudentName
+                                            </a>
+                                        </td>
+                                        <td>@item.BookTitle</td>
+                                        <td>@item.IssueDate.ToString("yyyy-MM-dd")</td>
+                                        <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
+                                        <td>
+                                            @if (item.IsReturned)
+                                            {
+                                                <span class="apple-badge apple-badge-green"><i class="bi bi-check-circle-fill"></i> Returned</span>
+                                            }
+                                            else if (item.DaysUntilDue < 0)
+                                            {
+                                                <span class="apple-badge apple-badge-red"><i class="bi bi-exclamation-circle-fill"></i> Overdue</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="apple-badge apple-badge-blue"><i class="bi bi-clock-fill"></i> Active</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-tray"></i></div>
+                        <p>No transactions yet. Issue your first book to get started.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

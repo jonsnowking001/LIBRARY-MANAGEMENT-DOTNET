@@ -1,0 +1,206 @@
+﻿@model StudentDetailViewModel
+@{
+    var initial = string.IsNullOrWhiteSpace(Model.Name) ? "?" : Model.Name[..1].ToUpperInvariant();
+    var pct = Model.MaxBorrowLimit > 0 ? (int)Math.Round(Model.ActiveBorrowCount * 100.0 / Model.MaxBorrowLimit) : 0;
+    var barClass = pct >= 100 ? "bar-red" : pct > 0 ? "bar-orange" : "bar-green";
+    var quotaColor = Model.ActiveBorrowCount >= Model.MaxBorrowLimit ? "var(--apple-red)" : "var(--apple-green)";
+}
+@if (Context.Request.IsPartialRequest())
+{
+    <template data-page-actions>
+    <div style="display: flex; gap: 8px;">
+        <a asp-controller="Students" asp-action="Edit" asp-route-id="@Model.Id" class="apple-btn apple-btn-secondary apple-btn-sm">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
+        <a asp-controller="Students" asp-action="Index" class="apple-btn apple-btn-ghost apple-btn-sm">
+            <i class="bi bi-arrow-left"></i> All Students
+        </a>
+    </div>
+    </template>
+}
+
+<!-- Profile Card -->
+<div class="apple-card mb-4">
+    <div class="detail-header">
+        <div class="student-avatar-lg">@initial</div>
+        <div style="flex: 1; width: 100%;">
+            <h1 style="font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; margin: 0;">
+                @Model.Name
+            </h1>
+            <div class="detail-meta">
+                <div class="detail-meta-item">
+                    <small>Student ID</small>
+                    <p><span class="cell-code" style="font-size: 0.88rem;">@Model.StudentCode</span></p>
+                </div>
+                <div class="detail-meta-item">
+                    <small>Roll Number</small>
+                    <p>@Model.RollNumber</p>
+                </div>
+                <div class="detail-meta-item">
+                    <small>Branch</small>
+                    <p><span class="apple-badge apple-badge-purple">@Model.Branch</span></p>
+                </div>
+                <div class="detail-meta-item">
+                    <small>Fines Assessed</small>
+                    <p>â‚¹@Model.TotalFinesAssessed.ToString("F2")</p>
+                </div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Email))
+            {
+                <div style="margin-top: 12px; font-size: 0.84rem; color: var(--apple-gray-1);">
+                    <i class="bi bi-envelope me-1"></i> @Model.Email
+                </div>
+            }
+            <div style="margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <span style="font-size: 0.82rem; color: var(--apple-gray-1); font-weight: 500;">Books borrowed</span>
+                <span style="font-size: 1.15rem; font-weight: 700; color: @quotaColor;">@Model.ActiveBorrowCount</span>
+                <span style="font-size: 0.82rem; color: var(--apple-gray-1);">/ @Model.MaxBorrowLimit</span>
+                <div class="apple-progress" style="width: 110px;">
+                    <div class="apple-progress-bar @barClass" style="width: @pct%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Currently Issued Books -->
+<div class="apple-card mb-4">
+    <div class="apple-card-header">
+        <h3>Currently Issued Books</h3>
+        <span class="header-badge">@Model.CurrentlyIssued.Count active</span>
+    </div>
+    <div class="apple-card-body flush">
+        @if (Model.CurrentlyIssued.Any())
+        {
+            <div class="table-responsive">
+                <table class="apple-table">
+                    <thead>
+                        <tr>
+                            <th>Record</th>
+                            <th>Book</th>
+                            <th>Issued</th>
+                            <th>Due</th>
+                            <th>Est. Fine</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.CurrentlyIssued)
+                        {
+                            <tr>
+                                <td><span class="cell-code">@item.RecordCode</span></td>
+                                <td>
+                                    <div class="cell-title">@item.BookTitle</div>
+                                    <div class="cell-subtitle">@item.BookCode</div>
+                                </td>
+                                <td>@item.IssueDate.ToString("yyyy-MM-dd")</td>
+                                <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    @if (item.EstimatedFine > 0)
+                                    {
+                                        <span style="color: var(--apple-red); font-weight: 600;">â‚¹@item.EstimatedFine.ToString("F2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: var(--apple-gray-1);">â€”</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.DaysUntilDue < 0)
+                                    {
+                                        <span class="apple-badge apple-badge-red"><i class="bi bi-exclamation-circle-fill"></i> Overdue @(Math.Abs(item.DaysUntilDue))d</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="apple-badge apple-badge-blue"><i class="bi bi-clock-fill"></i> @item.DaysUntilDue d left</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state" style="padding: 36px 20px;">
+                <div class="empty-icon"><i class="bi bi-book"></i></div>
+                <p>No books currently issued to this student.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Borrowing History -->
+<div class="apple-card">
+    <div class="apple-card-header">
+        <h3>Borrowing History</h3>
+        <span class="header-badge">@Model.History.Count record@(Model.History.Count == 1 ? "" : "s")</span>
+    </div>
+    <div class="apple-card-body flush">
+        @if (Model.History.Any())
+        {
+            <div class="table-responsive">
+                <table class="apple-table">
+                    <thead>
+                        <tr>
+                            <th>Record</th>
+                            <th>Book</th>
+                            <th>Issued</th>
+                            <th>Due</th>
+                            <th>Returned</th>
+                            <th>Fine</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.History)
+                        {
+                            var fineToShow = item.IsReturned ? item.FinalizedFine : item.EstimatedFine;
+                            <tr>
+                                <td><span class="cell-code">@item.RecordCode</span></td>
+                                <td class="cell-title">@item.BookTitle</td>
+                                <td>@item.IssueDate.ToString("yyyy-MM-dd")</td>
+                                <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
+                                <td>@(item.ReturnDate?.ToString("yyyy-MM-dd") ?? "â€”")</td>
+                                <td>
+                                    @if (fineToShow > 0)
+                                    {
+                                        <span style="color: var(--apple-red); font-weight: 600;">
+                                            â‚¹@fineToShow.ToString("F2")@(!item.IsReturned ? " (est.)" : "")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: var(--apple-gray-1);">â€”</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.IsReturned)
+                                    {
+                                        <span class="apple-badge apple-badge-green"><i class="bi bi-check-circle-fill"></i> Returned</span>
+                                    }
+                                    else if (item.DaysUntilDue < 0)
+                                    {
+                                        <span class="apple-badge apple-badge-red"><i class="bi bi-exclamation-circle-fill"></i> Overdue @(Math.Abs(item.DaysUntilDue))d</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="apple-badge apple-badge-blue"><i class="bi bi-clock-fill"></i> @item.DaysUntilDue d left</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-icon"><i class="bi bi-journal-x"></i></div>
+                <p>No borrowing history yet.</p>
+            </div>
+        }
+    </div>
+</div>

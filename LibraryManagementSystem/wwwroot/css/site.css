@@ -1062,19 +1062,18 @@ a {
 }
 
 /* ═══════════════════════════════════════════
-   ACCELERATED NAVIGATION & PROGRESS BAR
+   PARTIAL NAVIGATION PROGRESS INDICATOR
    ═══════════════════════════════════════════ */
 #page-progress-bar {
     position: fixed;
     top: 0;
     left: 0;
-    height: 3px;
+    height: 2px;
     width: 0%;
-    background: linear-gradient(90deg, var(--apple-blue), #5ac8fa);
+    background: var(--apple-blue);
     z-index: 99999;
-    transition: width 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.2s ease;
+    transition: width 0.12s ease-out, opacity 0.1s ease-out;
     pointer-events: none;
-    box-shadow: 0 0 10px rgba(0, 113, 227, 0.5);
     opacity: 0;
 }
 
@@ -1082,11 +1081,6 @@ a {
     opacity: 1;
 }
 
-.content-area.page-fade {
-    animation: contentFadeIn 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-@keyframes contentFadeIn {
-    from { opacity: 0.88; transform: translateY(3px); }
-    to { opacity: 1; transform: translateY(0); }
+.content-area:focus {
+    outline: none;
 }
