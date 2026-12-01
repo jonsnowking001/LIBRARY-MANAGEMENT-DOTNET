@@ -70,19 +70,27 @@ public sealed class CirculationService : ICirculationService
         var referenceDate = asOfDate ?? DateOnly.FromDateTime(DateTime.Today);
 
         var activeRecords = await _db.BorrowRecords.AsNoTracking()
-            .Include(r => r.Student)
-            .Include(r => r.Book)
             .Where(r => !r.IsReturned)
             .OrderBy(r => r.DueDate)
+            .Select(r => new
+            {
+                r.RecordCode,
+                StudentCode = r.Student.StudentCode,
+                StudentName = r.Student.Name,
+                BookCode = r.Book.BookCode,
+                BookTitle = r.Book.Title,
+                r.IssueDate,
+                r.DueDate
+            })
             .ToListAsync(cancellationToken);
 
         var items = activeRecords.Select(r => new ActiveBorrowItemViewModel
         {
             RecordCode = r.RecordCode,
-            StudentCode = r.Student.StudentCode,
-            StudentName = r.Student.Name,
-            BookCode = r.Book.BookCode,
-            BookTitle = r.Book.Title,
+            StudentCode = r.StudentCode,
+            StudentName = r.StudentName,
+            BookCode = r.BookCode,
+            BookTitle = r.BookTitle,
             IssueDate = r.IssueDate,
             DueDate = r.DueDate,
             DaysUntilDue = _fineService.DaysUntilDue(r.DueDate, referenceDate),

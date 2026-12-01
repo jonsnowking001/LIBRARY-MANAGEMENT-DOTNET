@@ -1,6 +1,11 @@
 using System.Net;
+using LibraryManagementSystem.Data;
 using LibraryManagementSystem.Tests.TestHelpers;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LibraryManagementSystem.Tests;
 
@@ -32,12 +37,13 @@ public class WebIntegrationTests
         using var factory = new CustomWebApplicationFactory();
         using var client = factory.CreateCookieClient();
 
-        // 1. Visiting Login when no admins exist redirects to Setup
+        // 1. Visiting Login when no admins exist shows the Sign In page (does NOT redirect to Setup)
         var loginInitial = await client.GetAsync("/Account/Login");
-        Assert.Equal(HttpStatusCode.Redirect, loginInitial.StatusCode);
-        Assert.Contains("/Account/Setup", loginInitial.Headers.Location!.ToString());
+        Assert.Equal(HttpStatusCode.OK, loginInitial.StatusCode);
+        var loginHtml = await loginInitial.Content.ReadAsStringAsync();
+        Assert.Contains("Sign In", loginHtml);
 
-        // 2. Complete initial administrator setup
+        // 2. Complete initial administrator setup in Development
         var setupGet = await client.GetAsync("/Account/Setup");
         Assert.Equal(HttpStatusCode.OK, setupGet.StatusCode);
         var setupToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(setupGet);
@@ -53,12 +59,11 @@ public class WebIntegrationTests
         Assert.Equal(HttpStatusCode.Redirect, setupPost.StatusCode);
         Assert.Contains("/Account/Login", setupPost.Headers.Location!.ToString());
 
-        // 3. Setup route is now locked out once an admin exists
+        // 4. Setup route is now locked out (returns NotFound) once an admin exists
         var setupAfter = await client.GetAsync("/Account/Setup");
-        Assert.Equal(HttpStatusCode.Redirect, setupAfter.StatusCode);
-        Assert.Contains("/Account/Login", setupAfter.Headers.Location!.ToString());
+        Assert.Equal(HttpStatusCode.NotFound, setupAfter.StatusCode);
 
-        // 4. Invalid login fails and stays on login page
+        // 5. Invalid login fails and stays on login page
         var loginPage = await client.GetAsync("/Account/Login");
         var loginToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(loginPage);
 
@@ -72,7 +77,7 @@ public class WebIntegrationTests
         var badHtml = await badLogin.Content.ReadAsStringAsync();
         Assert.Contains("Invalid username or password.", badHtml);
 
-        // 5. Valid login succeeds and redirects to Dashboard
+        // 6. Valid login succeeds and redirects to Dashboard
         var loginPage2 = await client.GetAsync("/Account/Login");
         var loginToken2 = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(loginPage2);
 
@@ -84,7 +89,7 @@ public class WebIntegrationTests
         }));
         Assert.Equal(HttpStatusCode.Redirect, goodLogin.StatusCode);
 
-        // 6. Authenticated requests succeed for Dashboard, Books, Reports, and API stats
+        // 7. Authenticated requests succeed for Dashboard, Books, Reports, and API stats
         var dashboard = await client.GetAsync("/");
         Assert.Equal(HttpStatusCode.OK, dashboard.StatusCode);
         var dashboardHtml = await dashboard.Content.ReadAsStringAsync();
@@ -96,7 +101,7 @@ public class WebIntegrationTests
         var statsJson = await statsResponse.Content.ReadAsStringAsync();
         Assert.Contains("totalBookTitles", statsJson);
 
-        // 7. POST without anti-forgery token is rejected with 400 BadRequest
+        // 8. POST without anti-forgery token is rejected with 400 BadRequest
         var missingCsrf = await client.PostAsync("/Books/Create", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Title"] = "No CSRF",
@@ -106,7 +111,7 @@ public class WebIntegrationTests
         }));
         Assert.Equal(HttpStatusCode.BadRequest, missingCsrf.StatusCode);
 
-        // 8. Logout invalidates session and re-protects routes
+        // 9. Logout invalidates session and re-protects routes
         var logoutToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(dashboard);
         var logoutPost = await client.PostAsync("/Account/Logout", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -286,8 +291,7 @@ public class WebIntegrationTests
                 });
 
                 var setupAfterRestart = await client2.GetAsync("/Account/Setup");
-                Assert.Equal(HttpStatusCode.Redirect, setupAfterRestart.StatusCode);
-                Assert.Contains("/Account/Login", setupAfterRestart.Headers.Location!.ToString());
+                Assert.Equal(HttpStatusCode.NotFound, setupAfterRestart.StatusCode);
             }
         }
         finally

@@ -62,20 +62,32 @@ public sealed class ReportService : IReportService
         var stats = await GetStatsAsync(today, cancellationToken);
 
         var recent = await _db.BorrowRecords.AsNoTracking()
-            .Include(r => r.Student)
-            .Include(r => r.Book)
             .OrderByDescending(r => r.Id)
             .Take(5)
+            .Select(r => new
+            {
+                r.RecordCode,
+                r.StudentId,
+                StudentCode = r.Student.StudentCode,
+                StudentName = r.Student.Name,
+                BookCode = r.Book.BookCode,
+                BookTitle = r.Book.Title,
+                r.IssueDate,
+                r.DueDate,
+                r.ReturnDate,
+                r.IsReturned,
+                r.FineAmount
+            })
             .ToListAsync(cancellationToken);
 
         var recentViewModels = recent.Select(r => new RecentTransactionViewModel
         {
             RecordCode = r.RecordCode,
             StudentId = r.StudentId,
-            StudentCode = r.Student.StudentCode,
-            StudentName = r.Student.Name,
-            BookCode = r.Book.BookCode,
-            BookTitle = r.Book.Title,
+            StudentCode = r.StudentCode,
+            StudentName = r.StudentName,
+            BookCode = r.BookCode,
+            BookTitle = r.BookTitle,
             IssueDate = r.IssueDate,
             DueDate = r.DueDate,
             ReturnDate = r.ReturnDate,
@@ -94,8 +106,8 @@ public sealed class ReportService : IReportService
     public async Task<ReportsViewModel> GetReportsAsync(DateOnly? asOfDate = null, CancellationToken cancellationToken = default)
     {
         var today = asOfDate ?? DateOnly.FromDateTime(DateTime.Today);
-        var stats = await GetStatsAsync(today, cancellationToken);
 
+        // Fetch once to satisfy both stats computation and distribution/table views without redundant roundtrips
         var allBooks = await _db.Books.AsNoTracking().OrderBy(b => b.Id).ToListAsync(cancellationToken);
         var allStudents = await _db.Students.AsNoTracking().ToListAsync(cancellationToken);
         var allRecords = await _db.BorrowRecords.AsNoTracking()
@@ -103,6 +115,25 @@ public sealed class ReportService : IReportService
             .Include(r => r.Book)
             .OrderByDescending(r => r.Id)
             .ToListAsync(cancellationToken);
+
+        var activeRecords = allRecords.Where(r => !r.IsReturned).ToList();
+        var overdueRecords = activeRecords.Where(r => r.DueDate < today).OrderBy(r => r.DueDate).ToList();
+        var returnedRecords = allRecords.Where(r => r.IsReturned).ToList();
+
+        var stats = new LibraryStatsViewModel
+        {
+            TotalBookTitles = allBooks.Count,
+            TotalCopies = allBooks.Sum(b => b.TotalCopies),
+            AvailableCopies = allBooks.Sum(b => b.AvailableCopies),
+            IssuedCopies = allBooks.Sum(b => b.TotalCopies - b.AvailableCopies),
+            TotalStudents = allStudents.Count,
+            ActiveBorrows = activeRecords.Count,
+            OverdueBooks = overdueRecords.Count,
+            TotalTransactions = allRecords.Count,
+            ReturnedTransactions = returnedRecords.Count,
+            TotalFinesAssessed = returnedRecords.Sum(r => r.FineAmount),
+            EstimatedAccruedFines = overdueRecords.Sum(r => _fineService.EstimateFine(r.DueDate, today))
+        };
 
         var totalBooksCount = Math.Max(1, allBooks.Count);
         var categoryDistribution = allBooks
@@ -128,9 +159,7 @@ public sealed class ReportService : IReportService
             })
             .ToList();
 
-        var overdueRecords = allRecords
-            .Where(r => !r.IsReturned && r.DueDate < today)
-            .OrderBy(r => r.DueDate)
+        var overdueViewModels = overdueRecords
             .Select(r => new OverdueReportItemViewModel
             {
                 RecordCode = r.RecordCode,
@@ -146,8 +175,7 @@ public sealed class ReportService : IReportService
             })
             .ToList();
 
-        var issuedRecords = allRecords
-            .Where(r => !r.IsReturned)
+        var issuedViewModels = activeRecords
             .OrderBy(r => r.DueDate)
             .Select(r => new ActiveBorrowItemViewModel
             {
@@ -163,8 +191,7 @@ public sealed class ReportService : IReportService
             })
             .ToList();
 
-        var returnedRecords = allRecords
-            .Where(r => r.IsReturned)
+        var returnedViewModels = returnedRecords
             .Select(r => new RecentTransactionViewModel
             {
                 RecordCode = r.RecordCode,
@@ -201,9 +228,9 @@ public sealed class ReportService : IReportService
             Stats = stats,
             CategoryDistribution = categoryDistribution,
             BranchDistribution = branchDistribution,
-            OverdueRecords = overdueRecords,
-            IssuedRecords = issuedRecords,
-            ReturnedRecords = returnedRecords,
+            OverdueRecords = overdueViewModels,
+            IssuedRecords = issuedViewModels,
+            ReturnedRecords = returnedViewModels,
             BookAvailability = bookAvailability
         };
     }

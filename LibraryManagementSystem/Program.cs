@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LibraryManagementSystem.Configuration;
 using LibraryManagementSystem.Data;
 using LibraryManagementSystem.Models;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -124,6 +126,12 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 
+// Performance: Response compression (Gzip/Brotli) for text, json, html, css, js
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
+
 // Application Services
 builder.Services.AddScoped<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
 builder.Services.AddScoped<ILibraryIdGenerator, LibraryIdGenerator>();
@@ -135,6 +143,20 @@ builder.Services.AddScoped<ICirculationService, CirculationService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 
 var app = builder.Build();
+
+// Performance & Diagnostics: Response timing headers
+app.Use(async (context, next) =>
+{
+    var sw = Stopwatch.StartNew();
+    context.Response.OnStarting(() =>
+    {
+        sw.Stop();
+        context.Response.Headers["X-Response-Time-Ms"] = sw.ElapsedMilliseconds.ToString();
+        context.Response.Headers["Server-Timing"] = $"total;dur={sw.ElapsedMilliseconds}";
+        return Task.CompletedTask;
+    });
+    await next();
+});
 
 // Apply EF Core migrations safely (never EnsureDeleted) and seed catalog idempotently
 using (var scope = app.Services.CreateScope())
@@ -161,7 +183,24 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseStaticFiles();
+app.UseResponseCompression();
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var path = ctx.Context.Request.Path.Value ?? string.Empty;
+        if (path.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/css/", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/js/", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith(".woff", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+        }
+    }
+});
 app.UseCookiePolicy();
 app.UseRouting();
 

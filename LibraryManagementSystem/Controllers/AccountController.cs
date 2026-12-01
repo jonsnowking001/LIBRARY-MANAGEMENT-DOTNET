@@ -12,23 +12,20 @@ namespace LibraryManagementSystem.Controllers;
 public class AccountController : Controller
 {
     private readonly IAdminAuthService _authService;
+    private readonly IWebHostEnvironment _env;
 
-    public AccountController(IAdminAuthService authService)
+    public AccountController(IAdminAuthService authService, IWebHostEnvironment env)
     {
         _authService = authService;
+        _env = env;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Login(string? returnUrl = null, CancellationToken cancellationToken = default)
+    public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
             return RedirectToAction("Index", "Dashboard");
-        }
-
-        if (!await _authService.HasAnyAdminAsync(cancellationToken))
-        {
-            return RedirectToAction(nameof(Setup));
         }
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
@@ -38,11 +35,6 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, CancellationToken cancellationToken = default)
     {
-        if (!await _authService.HasAnyAdminAsync(cancellationToken))
-        {
-            return RedirectToAction(nameof(Setup));
-        }
-
         if (!ModelState.IsValid)
         {
             TempData["ErrorMessage"] = "Invalid username or password.";
@@ -90,9 +82,14 @@ public class AccountController : Controller
     [HttpGet]
     public async Task<IActionResult> Setup(CancellationToken cancellationToken = default)
     {
+        if (!_env.IsDevelopment())
+        {
+            return NotFound();
+        }
+
         if (await _authService.HasAnyAdminAsync(cancellationToken))
         {
-            return RedirectToAction(nameof(Login));
+            return NotFound();
         }
 
         return View(new SetupAdminViewModel());
@@ -102,9 +99,14 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Setup(SetupAdminViewModel model, CancellationToken cancellationToken = default)
     {
+        if (!_env.IsDevelopment())
+        {
+            return NotFound();
+        }
+
         if (await _authService.HasAnyAdminAsync(cancellationToken))
         {
-            return RedirectToAction(nameof(Login));
+            return NotFound();
         }
 
         if (!ModelState.IsValid)
