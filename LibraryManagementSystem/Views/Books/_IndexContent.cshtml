@@ -19,7 +19,7 @@
         <div class="col-lg-5 col-md-12">
             <div class="apple-search-bar">
                 <i class="bi bi-search"></i>
-                <input type="text" name="search" placeholder="Search by title, author, ISBN, or IDâ€¦" value="@Model.Search" />
+                <input type="text" name="search" placeholder="Search by title, author, ISBN, or ID…" value="@Model.Search" />
                 <button type="submit" class="apple-btn apple-btn-primary apple-btn-sm">Search</button>
             </div>
         </div>
@@ -78,7 +78,7 @@
                                     {
                                         <div class="cell-subtitle">
                                             @if (!string.IsNullOrWhiteSpace(book.Isbn)) { <span>ISBN @book.Isbn</span> }
-                                            @if (!string.IsNullOrWhiteSpace(book.Isbn) && book.PublicationYear.HasValue) { <span> Â· </span> }
+                                            @if (!string.IsNullOrWhiteSpace(book.Isbn) && book.PublicationYear.HasValue) { <span> · </span> }
                                             @if (book.PublicationYear.HasValue) { <span>@book.PublicationYear</span> }
                                         </div>
                                     }

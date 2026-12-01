@@ -21,11 +21,11 @@
                     <div class="apple-form-group">
                         <label class="apple-label" asp-for="StudentCode">Student <span class="required">*</span></label>
                         <select asp-for="StudentCode" class="apple-select">
-                            <option value="">Choose a studentâ€¦</option>
+                            <option value="">Choose a student…</option>
                             @foreach (var s in Model.EligibleStudents)
                             {
                                 <option value="@s.StudentCode">
-                                    @s.StudentCode â€” @s.Name (@s.RollNumber) Â· @s.ActiveBorrowCount/@s.MaxBorrowLimit
+                                    @s.StudentCode — @s.Name (@s.RollNumber) · @s.ActiveBorrowCount/@s.MaxBorrowLimit
                                 </option>
                             }
                         </select>
@@ -36,11 +36,11 @@
                     <div class="apple-form-group">
                         <label class="apple-label" asp-for="BookCode">Book <span class="required">*</span></label>
                         <select asp-for="BookCode" class="apple-select">
-                            <option value="">Choose a bookâ€¦</option>
+                            <option value="">Choose a book…</option>
                             @foreach (var b in Model.AvailableBooks)
                             {
                                 <option value="@b.BookCode">
-                                    @b.BookCode â€” @b.Title Â· @b.AvailableCopies avail.
+                                    @b.BookCode — @b.Title · @b.AvailableCopies avail.
                                 </option>
                             }
                         </select>
@@ -63,7 +63,7 @@
                 <ul class="rules-list">
                     <li><i class="bi bi-check2"></i> Maximum <strong>@Model.MaxBorrowLimit books</strong> per student at a time</li>
                     <li><i class="bi bi-check2"></i> Loan period is <strong>@Model.LoanPeriodDays days</strong></li>
-                    <li><i class="bi bi-check2"></i> Overdue fine of <strong>â‚¹@Model.FinePerDay.ToString("0.##") per day</strong></li>
+                    <li><i class="bi bi-check2"></i> Overdue fine of <strong>₹@Model.FinePerDay.ToString("0.##") per day</strong></li>
                     <li><i class="bi bi-check2"></i> Same book cannot be issued twice concurrently to the same student</li>
                 </ul>
             </div>

@@ -490,7 +490,7 @@ public class WebIntegrationTests
     }
 
     [Fact]
-    public async Task PartialNavigation_NormalVsPartialRequests_ShouldReturnOnlyContent()
+    public async Task PartialNavigation_NormalVsPartialRequests_ShouldReturnOnlyContentAndSmallerPayloads()
     {
         using var factory = new CustomWebApplicationFactory();
         using var client = factory.CreateCookieClient();
@@ -536,10 +536,10 @@ public class WebIntegrationTests
             var partialHtml = await partialResp.Content.ReadAsStringAsync();
             Assert.DoesNotContain("<!DOCTYPE", partialHtml, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("<aside class=\"sidebar\">", partialHtml);
-            Assert.True(partialHtml.Length < fullHtml.Length);
+            Assert.True(partialHtml.Length < fullHtml.Length, $"Expected partial ({partialHtml.Length} B) < full ({fullHtml.Length} B) for {route}");
         }
 
-        // Validation scripts remain scoped to form views only
+        // Validation scripts should NOT be in non-form pages, but SHOULD be in form pages
         var studentsFull = await client.GetStringAsync("/Students");
         Assert.DoesNotContain("jquery.validate.min.js", studentsFull);
 
@@ -551,7 +551,7 @@ public class WebIntegrationTests
     [InlineData("/Students")]
     [InlineData("/Books")]
     [InlineData("/Reports")]
-    public async Task PartialNavigation_WhenUnauthenticated_ShouldRedirectToLogin(string path)
+    public async Task PartialNavigation_WhenUnauthenticatedOrExpired_ShouldRedirectToLogin(string path)
     {
         using var factory = new CustomWebApplicationFactory();
         using var client = factory.CreateCookieClient();

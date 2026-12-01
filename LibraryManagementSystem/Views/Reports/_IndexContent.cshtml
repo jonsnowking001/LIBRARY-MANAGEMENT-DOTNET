@@ -79,7 +79,7 @@
         <div class="stat-card card-green">
             <div class="stat-icon icon-green"><i class="bi bi-currency-rupee"></i></div>
             <div class="stat-info">
-                <h3 style="font-size: 1.5rem;">â‚¹@Model.Stats.TotalFinesAssessed.ToString("F2")</h3>
+                <h3 style="font-size: 1.5rem;">₹@Model.Stats.TotalFinesAssessed.ToString("F2")</h3>
                 <p>Total Fines Assessed</p>
             </div>
         </div>
@@ -208,7 +208,7 @@
                                     <td>@item.BookTitle</td>
                                     <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
                                     <td><span class="apple-badge apple-badge-red">@item.OverdueDays days</span></td>
-                                    <td><span style="color: var(--apple-red); font-weight: 700;">â‚¹@item.EstimatedFine.ToString("F2")</span></td>
+                                    <td><span style="color: var(--apple-red); font-weight: 700;">₹@item.EstimatedFine.ToString("F2")</span></td>
                                 </tr>
                             }
                         </tbody>
@@ -314,15 +314,15 @@
                                     <td class="cell-title">@item.StudentName</td>
                                     <td>@item.BookTitle</td>
                                     <td>@item.IssueDate.ToString("yyyy-MM-dd")</td>
-                                    <td>@(item.ReturnDate?.ToString("yyyy-MM-dd") ?? "â€”")</td>
+                                    <td>@(item.ReturnDate?.ToString("yyyy-MM-dd") ?? "—")</td>
                                     <td>
                                         @if (item.FineAmount > 0)
                                         {
-                                            <span style="color: var(--apple-red); font-weight: 700;">â‚¹@item.FineAmount.ToString("F2")</span>
+                                            <span style="color: var(--apple-red); font-weight: 700;">₹@item.FineAmount.ToString("F2")</span>
                                         }
                                         else
                                         {
-                                            <span style="color: var(--apple-gray-1);">â‚¹0.00</span>
+                                            <span style="color: var(--apple-gray-1);">₹0.00</span>
                                         }
                                     </td>
                                 </tr>

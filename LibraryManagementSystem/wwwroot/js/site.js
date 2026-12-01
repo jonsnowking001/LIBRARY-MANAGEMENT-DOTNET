@@ -265,7 +265,7 @@ async function navigateTo(url, pushState = true) {
 
         // 5. Update Browser History
         if (pushState && targetUrl.href !== window.location.href) {
-            window.history.pushState({}, '', targetUrl.href);
+            window.history.pushState({ partialNav: true, href: targetUrl.href }, '', targetUrl.href);
         }
         lastLocationKey = targetUrl.pathname + targetUrl.search;
 
@@ -294,7 +294,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Intercept same-origin internal GET navigation links
     document.addEventListener('click', (e) => {
-        if (e.defaultPrevented) return;
         const link = e.target.closest('a');
         if (!link || !link.href) return;
 

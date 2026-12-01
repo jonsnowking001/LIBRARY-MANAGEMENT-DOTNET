@@ -42,7 +42,7 @@
                 </div>
                 <div class="detail-meta-item">
                     <small>Fines Assessed</small>
-                    <p>â‚¹@Model.TotalFinesAssessed.ToString("F2")</p>
+                    <p>₹@Model.TotalFinesAssessed.ToString("F2")</p>
                 </div>
             </div>
             @if (!string.IsNullOrWhiteSpace(Model.Email))
@@ -98,11 +98,11 @@
                                 <td>
                                     @if (item.EstimatedFine > 0)
                                     {
-                                        <span style="color: var(--apple-red); font-weight: 600;">â‚¹@item.EstimatedFine.ToString("F2")</span>
+                                        <span style="color: var(--apple-red); font-weight: 600;">₹@item.EstimatedFine.ToString("F2")</span>
                                     }
                                     else
                                     {
-                                        <span style="color: var(--apple-gray-1);">â€”</span>
+                                        <span style="color: var(--apple-gray-1);">—</span>
                                     }
                                 </td>
                                 <td>
@@ -162,17 +162,17 @@
                                 <td class="cell-title">@item.BookTitle</td>
                                 <td>@item.IssueDate.ToString("yyyy-MM-dd")</td>
                                 <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
-                                <td>@(item.ReturnDate?.ToString("yyyy-MM-dd") ?? "â€”")</td>
+                                <td>@(item.ReturnDate?.ToString("yyyy-MM-dd") ?? "—")</td>
                                 <td>
                                     @if (fineToShow > 0)
                                     {
                                         <span style="color: var(--apple-red); font-weight: 600;">
-                                            â‚¹@fineToShow.ToString("F2")@(!item.IsReturned ? " (est.)" : "")
+                                            ₹@fineToShow.ToString("F2")@(!item.IsReturned ? " (est.)" : "")
                                         </span>
                                     }
                                     else
                                     {
-                                        <span style="color: var(--apple-gray-1);">â€”</span>
+                                        <span style="color: var(--apple-gray-1);">—</span>
                                     }
                                 </td>
                                 <td>

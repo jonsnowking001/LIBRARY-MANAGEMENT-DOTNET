@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Library Management System — Interactive Presentation</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-soft: #fbfbfd;
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --border: #e5e5ea;
+    --blue: #0071e3;
+    --blue-soft: #e8f2ff;
+    --green: #34c759;
+    --green-soft: #eafaf0;
+    --orange: #ff9500;
+    --orange-soft: #fff4e5;
+    --red: #ff3b30;
+    --red-soft: #ffeceb;
+    --purple: #af52de;
+    --purple-soft: #f6ebfc;
+    --teal: #30b0c7;
+    --teal-soft: #e6f7fa;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+
+  /* Top Bar */
+  .topbar {
+    height: 54px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .brand-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0071e3, #5ac8fa);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #f0f0f5; border-color: #d1d1d6; }
+  .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-primary:hover { background: #0062c4; }
+  .slide-counter {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    min-width: 64px;
+    text-align: center;
+  }
+
+  /* Progress Bar */
+  .progress-track {
+    height: 3px;
+    background: #e5e5ea;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), #5ac8fa);
+    width: 7.14%;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Stage */
+  .stage {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 40px;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    width: min(1160px, 94vw);
+    height: min(650px, 82vh);
+    background: var(--surface);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    padding: 42px 48px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transform: translateX(40px) scale(0.98);
+    pointer-events: none;
+    transition: all 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    pointer-events: auto;
+  }
+  .slide.prev {
+    opacity: 0;
+    transform: translateX(-40px) scale(0.98);
+  }
+
+  /* Typography */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--blue);
+    margin-bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  h1 {
+    font-size: 46px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 14px;
+  }
+  h2 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    font-size: 17px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 24px;
+    max-width: 780px;
+  }
+
+  /* Grids & Cards */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; align-items: stretch; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; flex: 1; align-items: stretch; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  .card {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+  }
+  .icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .bg-blue { background: var(--blue-soft); color: var(--blue); }
+  .bg-green { background: var(--green-soft); color: #1f9d45; }
+  .bg-orange { background: var(--orange-soft); color: #c77000; }
+  .bg-red { background: var(--red-soft); color: var(--red); }
+  .bg-purple { background: var(--purple-soft); color: var(--purple); }
+  .bg-teal { background: var(--teal-soft); color: #19879c; }
+
+  .card h3 { font-size: 17px; font-weight: 700; }
+  .card p { font-size: 14px; color: var(--muted); line-height: 1.45; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+
+  /* Title Slide Special */
+  .hero-wrap {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .hero-visual {
+    background: linear-gradient(145deg, #f0f6ff, #ffffff);
+    border: 1px solid #dbe9ff;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: inset 0 1px 0 #fff, 0 14px 30px rgba(0, 113, 227, 0.08);
+  }
+
+  /* Interactive Architecture Layers */
+  .arch-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .arch-layer {
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    background: var(--surface-soft);
+    transition: all 0.2s ease;
+  }
+  .arch-layer.selected {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  .arch-detail-box {
+    background: #1d1d1f;
+    color: #f5f5f7;
+    border-radius: 18px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+  }
+  .arch-detail-box code {
+    background: rgba(255,255,255,0.12);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
+    color: #7cc4ff;
+  }
+
+  /* UI Mockup Window */
+  .mockup-window {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f5f5f7;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.06);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .mockup-bar {
+    height: 34px;
+    background: #ececef;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 7px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+  .mockup-url {
+    margin-left: 12px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 2px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    flex: 1;
+    max-width: 320px;
+  }
+  .mockup-body {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    flex: 1;
+    min-height: 280px;
+  }
+  .mock-sidebar {
+    background: #fff;
+    border-right: 1px solid var(--border);
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .mock-nav-item {
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+  .mock-nav-item.active {
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .mock-content {
+    padding: 18px;
+    overflow-y: auto;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-box {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  .mock-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .mock-table th, .mock-table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f5;
+  }
+  .mock-table th { background: #fafafa; color: var(--muted); font-weight: 600; }
+
+  /* Interactive Stepper */
+  .stepper-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .step-tab {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    cursor: pointer;
+    background: var(--surface-soft);
+    transition: all 0.2s;
+  }
+  .step-tab.active {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  .step-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    text-transform: uppercase;
+  }
+  .step-title { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  /* Fine Calculator */
+  .calc-box {
+    background: linear-gradient(135deg, #1d1d1f, #2c2c2e);
+    color: #fff;
+    border-radius: 20px;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .slider-wrap { margin: 14px 0; }
+  .slider-wrap input[type="range"] {
+    width: 100%;
+    accent-color: #5ac8fa;
+    cursor: pointer;
+  }
+  .calc-result {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Overview Grid Modal */
+  .overview-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(29, 29, 31, 0.72);
+    backdrop-filter: blur(10px);
+    z-index: 50;
+    display: none;
+    padding: 36px;
+    overflow-y: auto;
+  }
+  .overview-overlay.open { display: block; }
+  .overview-grid {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .thumb {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s;
+  }
+  .thumb:hover { transform: scale(1.03); }
+  .thumb.current { border-color: var(--blue); }
+  .thumb-num { font-size: 11px; font-weight: 700; color: var(--blue); }
+  .thumb-title { font-size: 14px; font-weight: 700; margin-top: 4px; }
+
+  /* Speaker Notes */
+  .notes-drawer {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(760px, 90vw);
+    background: rgba(29, 29, 31, 0.94);
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    z-index: 40;
+    display: none;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  }
+  .notes-drawer.open { display: block; }
+
+  .svg-diagram { width: 100%; height: auto; display: block; }
+  .list-clean { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .list-clean li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">📚</div>
+    <span>Library Management System · Project Deck</span>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="toggleOverview()" title="Grid Overview (G)">⊞ Slides</button>
+    <button class="btn" onclick="toggleNotes()" title="Speaker Notes (N)">💬 Notes</button>
+    <button class="btn" onclick="toggleFullscreen()" title="Fullscreen (F)">⛶ Fullscreen</button>
+    <button class="btn" onclick="prevSlide()" title="Previous (←)">← Prev</button>
+    <span class="slide-counter" id="counter">1 / 14</span>
+    <button class="btn btn-primary" onclick="nextSlide()" title="Next (→)">Next →</button>
+  </div>
+</header>
+<div class="progress-track"><div class="progress-fill" id="progress"></div></div>
+
+<main class="stage">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide active" data-title="Title & Overview" data-notes="Welcome everyone! Today we are presenting the Library Management System—an Apple-inspired full-stack web application built with ASP.NET Core 8.0 MVC, Entity Framework Core, PostgreSQL, and SQLite.">
+    <div class="hero-wrap">
+      <div>
+        <img src="data:image/png;base64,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" alt="Uttaranchal University Logo" style="height:48px;width:auto;margin-bottom:14px;display:block;" />
+        <span class="eyebrow">🎓 Software Engineering Project</span>
+        <h1 style="font-size:48px;">Library Management System</h1>
+        <p class="subtitle" style="margin-bottom:16px;">An Apple-inspired, full-stack web application for managing book catalogs, student members, issue/return circulation, overdue fines, and real-time analytics.</p>
+        <div class="hero-badges">
+          <span class="pill">⚙️ .NET 8.0 &amp; C# 12</span>
+          <span class="pill" style="background:var(--green-soft);color:#1f9d45;">🗄️ EF Core + PostgreSQL / SQLite</span>
+          <span class="pill" style="background:var(--purple-soft);color:var(--purple);">🔐 Cookie Auth + PBKDF2</span>
+          <span class="pill" style="background:var(--orange-soft);color:#c77000;">✅ 56 / 56 Automated Tests</span>
+        </div>
+      </div>
+      <div class="hero-visual" style="display:flex;flex-direction:column;justify-content:center;gap:12px;padding:26px;">
+        <span class="eyebrow" style="margin-bottom:2px;">👥 Presented By (Candidates)</span>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:#fff;border:1px solid #dbe9ff;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;color:#1d1d1f;letter-spacing:0.01em;">1. GINNE CHARAN TEJA</div>
+          <div style="background:#fff;border:1px solid #dbe9ff;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;color:#1d1d1f;letter-spacing:0.01em;">2. GUNNIT PAL SINGH</div>
+          <div style="background:#fff;border:1px solid #dbe9ff;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;color:#1d1d1f;letter-spacing:0.01em;">3. HIMANADH SESHA SAI INAMPUDI</div>
+          <div style="background:#fff;border:1px solid #dbe9ff;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;color:#1d1d1f;letter-spacing:0.01em;">4. KARRI KESAVA SATYA HARISH</div>
+          <div style="background:#fff;border:1px solid #dbe9ff;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;color:#1d1d1f;letter-spacing:0.01em;">5. KUMMETHA VISHNU SEKHAR REDDY</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PROBLEM & SOLUTION -->
+  <section class="slide" data-title="Problem & Solution" data-notes="Manual library registers cause lost records, slow checkouts, and miscalculated fines. Our system digitizes every step with strict database constraints and instant feedback.">
+    <span class="eyebrow">💡 Motivation</span>
+    <h2>Why Build This System?</h2>
+    <p class="subtitle">Replacing manual registers and fragmented spreadsheets with a fast, rule-enforced digital platform.</p>
+    <div class="grid-3">
+      <div class="card">
+        <div class="icon-box bg-red">📋</div>
+        <h3>The Problem</h3>
+        <p>Manual tracking leads to duplicate issues, lost copy counts, and slow student lookups.</p>
+        <ul class="list-clean" style="margin-top:8px;">
+          <li>❌ No real-time copy availability</li>
+          <li>❌ Error-prone fine calculations</li>
+          <li>❌ Zero overdue visibility</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-blue">⚡</div>
+        <h3>Our Solution</h3>
+        <p>A clean, single-dashboard MVC web app with instant partial-page navigation.</p>
+        <ul class="list-clean" style="margin-top:8px;">
+          <li>✅ Auto-generated codes (<code>B001</code>, <code>S001</code>)</li>
+          <li>✅ Atomic issue &amp; return transactions</li>
+          <li>✅ Live overdue &amp; fine tracking</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-green">🎯</div>
+        <h3>Design Goal</h3>
+        <p>Apple-inspired minimalism: zero clutter, fast keyboard/mouse workflows, and production readiness.</p>
+        <ul class="list-clean" style="margin-top:8px;">
+          <li>✨ Smooth partial page loads</li>
+          <li>🐳 Docker &amp; Cloud-ready</li>
+          <li>🛡️ Strict DB check constraints</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: KEY FEATURES -->
+  <section class="slide" data-title="Key Features" data-notes="Here are the 6 core modules of the Library Management System—from catalog and student management to automated fines and reporting.">
+    <span class="eyebrow">✨ Capabilities</span>
+    <h2>Key Features at a Glance</h2>
+    <p class="subtitle">Six integrated modules working together seamlessly.</p>
+    <div class="grid-3">
+      <div class="card">
+        <div class="icon-box bg-blue">📖</div>
+        <h3>Book Catalog</h3>
+        <p>Full CRUD, ISBN uniqueness, category filtering, and live available vs. total copy tracking.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-green">🎓</div>
+        <h3>Student Registry</h3>
+        <p>Manage roll numbers, branches, emails, and view each student's borrow history &amp; active count.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-orange">🔄</div>
+        <h3>Issue &amp; Return</h3>
+        <p>1-click quick-fill return rows, 14-day due dates, and automatic copy inventory updates.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-red">💰</div>
+        <h3>Automated Fines</h3>
+        <p>Configurable ₹5.00/day overdue fine calculation—live estimates before return, finalized on return.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-purple">📊</div>
+        <h3>Reports &amp; Insights</h3>
+        <p>Real-time KPIs, overdue alerts, top borrowed books, and branch/student activity summaries.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-teal">🔒</div>
+        <h3>Admin Security</h3>
+        <p>First-run setup lock, CLI admin creation, PBKDF2 password hashing, and 4-hour sliding cookies.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: TECH STACK -->
+  <section class="slide" data-title="Technology Stack" data-notes="Built on modern .NET 8 and C# 12, using EF Core 8 to support SQLite locally and PostgreSQL in production.">
+    <span class="eyebrow">🛠️ Engineering</span>
+    <h2>Technology Stack</h2>
+    <p class="subtitle">Modern, type-safe, and cross-platform architecture.</p>
+    <div class="grid-3">
+      <div class="card">
+        <div class="icon-box bg-purple">⚙️</div>
+        <h3>Backend &amp; Runtime</h3>
+        <p><strong>.NET 8.0 &amp; C# 12</strong><br/>ASP.NET Core MVC with Razor Views, Tag Helpers, and Dependency Injection.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-blue">🗄️</div>
+        <h3>Data &amp; ORM</h3>
+        <p><strong>Entity Framework Core 8.0</strong><br/>Dual provider: <code>SQLite</code> for local dev/tests &amp; <code>PostgreSQL (Npgsql)</code> for production.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-green">🎨</div>
+        <h3>Frontend UX</h3>
+        <p><strong>Apple-Inspired CSS + Bootstrap 5</strong><br/>Custom <code>site.css</code>, Bootstrap Icons, and Vanilla JS partial navigation.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-red">🔐</div>
+        <h3>Auth &amp; Security</h3>
+        <p><strong>Cookie Auth + PBKDF2</strong><br/><code>PasswordHasher&lt;AdminUser&gt;</code>, Anti-Forgery tokens, and HttpOnly cookies.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-orange">🧪</div>
+        <h3>Testing</h3>
+        <p><strong>xUnit + WebApplicationFactory</strong><br/>56 unit &amp; integration tests running against isolated in-memory SQLite.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-teal">🐳</div>
+        <h3>Deployment</h3>
+        <p><strong>Multi-Stage Dockerfile</strong><br/>Ready for Docker, Railway, or Cloud Run with automatic EF Core migrations.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: INTERACTIVE ARCHITECTURE -->
+  <section class="slide" data-title="System Architecture" data-notes="Click any layer on the left to inspect its exact classes and responsibilities in the codebase.">
+    <span class="eyebrow">🏗️ Architecture · Interactive</span>
+    <h2>Layered MVC Architecture</h2>
+    <p class="subtitle">Click any layer below to inspect its components in <code>LibraryManagementSystem</code>.</p>
+    <div class="grid-2">
+      <div class="arch-stack">
+        <div class="arch-layer selected" onclick="selectArch(0, this)">
+          <div><strong>1. Presentation Layer</strong><br/><small style="color:var(--muted)">Razor Views, Partial Views &amp; Vanilla JS</small></div>
+          <span>🖥️</span>
+        </div>
+        <div class="arch-layer" onclick="selectArch(1, this)">
+          <div><strong>2. Controller Layer</strong><br/><small style="color:var(--muted)">6 MVC Controllers + Auth</small></div>
+          <span>🎮</span>
+        </div>
+        <div class="arch-layer" onclick="selectArch(2, this)">
+          <div><strong>3. Business Service Layer</strong><br/><small style="color:var(--muted)">Domain Rules &amp; Validation</small></div>
+          <span>⚙️</span>
+        </div>
+        <div class="arch-layer" onclick="selectArch(3, this)">
+          <div><strong>4. Data Access &amp; Database</strong><br/><small style="color:var(--muted)">EF Core 8 + SQLite / PostgreSQL</small></div>
+          <span>🗄️</span>
+        </div>
+      </div>
+      <div class="arch-detail-box" id="arch-detail">
+        <span class="pill" style="width:fit-content;background:rgba(90,200,250,0.2);color:#7cc4ff;">Presentation Layer</span>
+        <h3 style="font-size:22px;">Razor Views &amp; Partial Navigation</h3>
+        <p style="color:#d1d1d6;line-height:1.6;">Uses <code>_Layout.cshtml</code> with a persistent Apple-style sidebar. <code>site.js</code> intercepts navigation clicks to fetch <code>_IndexContent.cshtml</code> partials seamlessly without full page reloads.</p>
+        <p style="color:#a1a1a6;font-size:13px;">Files: <code>Views/Shared/_Layout.cshtml</code>, <code>wwwroot/js/site.js</code>, <code>wwwroot/css/site.css</code></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: DATABASE SCHEMA & ER DIAGRAM -->
+  <section class="slide" data-title="Database Schema & ER Diagram" data-notes="Our relational schema enforces referential integrity with Restrict delete behaviors and database-level CHECK constraints.">
+    <span class="eyebrow">🗄️ Data Model</span>
+    <h2>Database Schema &amp; ER Diagram</h2>
+    <p class="subtitle">Four core tables with unique indexes and database-level <code>CHECK</code> constraints.</p>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+      <svg class="svg-diagram" viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg">
+        <!-- Books -->
+        <rect x="20" y="25" width="230" height="225" rx="14" fill="#f8fbff" stroke="#0071e3" stroke-width="2"/>
+        <rect x="20" y="25" width="230" height="38" rx="14" fill="#0071e3"/>
+        <text x="36" y="49" fill="#fff" font-size="14" font-weight="700">📖 Books</text>
+        <text x="36" y="84" fill="#1d1d1f" font-size="12" font-weight="700">PK  Id (int)</text>
+        <text x="36" y="106" fill="#0071e3" font-size="12" font-weight="600">UQ  BookCode (B001)</text>
+        <text x="36" y="128" fill="#424245" font-size="12">Title, Author, Category</text>
+        <text x="36" y="150" fill="#424245" font-size="12">UQ  Isbn (nullable)</text>
+        <text x="36" y="172" fill="#424245" font-size="12">TotalCopies (&gt;= 1)</text>
+        <text x="36" y="194" fill="#424245" font-size="12">AvailableCopies (0..Total)</text>
+        <text x="36" y="224" fill="#1f9d45" font-size="11" font-weight="600">✓ CK_Books_AvailableCopies_Range</text>
+
+        <!-- BorrowRecords -->
+        <rect x="340" y="25" width="240" height="235" rx="14" fill="#fffaf3" stroke="#ff9500" stroke-width="2"/>
+        <rect x="340" y="25" width="240" height="38" rx="14" fill="#ff9500"/>
+        <text x="356" y="49" fill="#fff" font-size="14" font-weight="700">🔄 BorrowRecords</text>
+        <text x="356" y="84" fill="#1d1d1f" font-size="12" font-weight="700">PK  Id (int)</text>
+        <text x="356" y="106" fill="#c77000" font-size="12" font-weight="600">UQ  RecordCode (R0001)</text>
+        <text x="356" y="128" fill="#424245" font-size="12">FK  StudentId → Students</text>
+        <text x="356" y="150" fill="#424245" font-size="12">FK  BookId → Books</text>
+        <text x="356" y="172" fill="#424245" font-size="12">IssueDate, DueDate, ReturnDate</text>
+        <text x="356" y="194" fill="#424245" font-size="12">FineAmount (decimal 10,2)</text>
+        <text x="356" y="216" fill="#424245" font-size="12">IsReturned (bool)</text>
+        <text x="356" y="242" fill="#c77000" font-size="11" font-weight="600">✓ CK_BorrowRecords_Fine_NonNeg</text>
+
+        <!-- Students -->
+        <rect x="670" y="25" width="230" height="210" rx="14" fill="#f3fbf6" stroke="#34c759" stroke-width="2"/>
+        <rect x="670" y="25" width="230" height="38" rx="14" fill="#34c759"/>
+        <text x="686" y="49" fill="#fff" font-size="14" font-weight="700">🎓 Students</text>
+        <text x="686" y="84" fill="#1d1d1f" font-size="12" font-weight="700">PK  Id (int)</text>
+        <text x="686" y="106" fill="#1f9d45" font-size="12" font-weight="600">UQ  StudentCode (S001)</text>
+        <text x="686" y="128" fill="#1f9d45" font-size="12" font-weight="600">UQ  RollNumber</text>
+        <text x="686" y="150" fill="#424245" font-size="12">Name, Branch, Email</text>
+        <text x="686" y="172" fill="#424245" font-size="12">CreatedAtUtc, UpdatedAtUtc</text>
+        <text x="686" y="205" fill="#6e6e73" font-size="11">OnDelete: Restrict</text>
+
+        <!-- Admins -->
+        <rect x="340" y="275" width="240" height="58" rx="12" fill="#f9f2fd" stroke="#af52de" stroke-width="2"/>
+        <text x="356" y="300" fill="#af52de" font-size="13" font-weight="700">🔐 Admins (AdminUser)</text>
+        <text x="356" y="319" fill="#424245" font-size="11">Id · UQ Username · PasswordHash · LastLoginAtUtc</text>
+
+        <!-- Connectors -->
+        <line x1="250" y1="135" x2="340" y2="135" stroke="#0071e3" stroke-width="2.5"/>
+        <text x="268" y="127" fill="#0071e3" font-size="11" font-weight="700">1 : N</text>
+        <line x1="580" y1="135" x2="670" y2="135" stroke="#34c759" stroke-width="2.5"/>
+        <text x="605" y="127" fill="#1f9d45" font-size="11" font-weight="700">N : 1</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: INTERACTIVE UI PREVIEW -->
+  <section class="slide" data-title="UI Preview (Interactive)" data-notes="Here is an interactive preview of the actual Apple-inspired UI. Click the sidebar items inside the mockup to switch between Dashboard, Books, and Reports.">
+    <span class="eyebrow">🖥️ Live UI Preview · Interactive</span>
+    <h2>Apple-Inspired Interface</h2>
+    <p class="subtitle">Click the sidebar tabs inside the preview window to explore the app screens.</p>
+    <div class="mockup-window">
+      <div class="mockup-bar">
+        <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+        <div class="mockup-url" id="mock-url">http://localhost:5000/Dashboard</div>
+      </div>
+      <div class="mockup-body">
+        <div class="mock-sidebar">
+          <div style="font-weight:700;padding:6px 10px 10px;color:#1d1d1f;">📚 Library</div>
+          <div class="mock-nav-item active" onclick="switchMock('dashboard', this)">🏠 Dashboard</div>
+          <div class="mock-nav-item" onclick="switchMock('books', this)">📖 Books</div>
+          <div class="mock-nav-item" onclick="switchMock('students', this)">🎓 Students</div>
+          <div class="mock-nav-item" onclick="switchMock('reports', this)">📊 Reports</div>
+        </div>
+        <div class="mock-content" id="mock-content">
+          <!-- Default Dashboard -->
+          <div class="kpi-row">
+            <div class="kpi-box"><div class="kpi-lbl">TOTAL BOOKS</div><div class="kpi-val" style="color:var(--blue)">24</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">STUDENTS</div><div class="kpi-val" style="color:var(--green)">8</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">ACTIVE ISSUES</div><div class="kpi-val" style="color:var(--orange)">3</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">OVERDUE</div><div class="kpi-val" style="color:var(--red)">1</div></div>
+          </div>
+          <table class="mock-table">
+            <thead><tr><th>Code</th><th>Book Title</th><th>Student</th><th>Due Date</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>R0001</strong></td><td>Python Programming</td><td>Aarav Sharma (S001)</td><td>14 Days</td><td><span class="pill" style="background:var(--green-soft);color:#1f9d45;">Active</span></td></tr>
+              <tr><td><strong>R0002</strong></td><td>Clean Code</td><td>Priya Patel (S002)</td><td>14 Days</td><td><span class="pill" style="background:var(--green-soft);color:#1f9d45;">Active</span></td></tr>
+              <tr><td><strong>R0003</strong></td><td>Sapiens</td><td>Rohit Verma (S003)</td><td>2 Days Late</td><td><span class="pill" style="background:var(--red-soft);color:var(--red);">Overdue (₹10)</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: BOOK & STUDENT MANAGEMENT -->
+  <section class="slide" data-title="Catalog & Student Management" data-notes="Books and students get human-readable codes automatically via LibraryIdGenerator, and duplicate ISBNs or Roll Numbers are blocked.">
+    <span class="eyebrow">📚 Core Entities</span>
+    <h2>Catalog &amp; Student Management</h2>
+    <p class="subtitle">Clean validation, auto-generated codes, and conflict protection.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="icon-box bg-blue">📖</div>
+        <h3>Book Catalog (<code>BookService</code>)</h3>
+        <ul class="list-clean">
+          <li>🏷️ Auto-generated IDs: <code>B001</code>, <code>B002</code>, ... via <code>LibraryIdGenerator</code></li>
+          <li>🔍 Search by Title, Author, Code, or ISBN + Category filter</li>
+          <li>📦 Tracks <code>TotalCopies</code> &amp; <code>AvailableCopies</code> safely</li>
+          <li>🚫 Prevents deleting books with active unreturned borrows</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-green">🎓</div>
+        <h3>Student Registry (<code>StudentService</code>)</h3>
+        <ul class="list-clean">
+          <li>🆔 Auto-generated IDs: <code>S001</code>, <code>S002</code>, ...</li>
+          <li>🎓 Enforces unique <code>RollNumber</code> across all students</li>
+          <li>📋 Detail view shows active borrows, history &amp; accrued fines</li>
+          <li>🌱 Idempotent seeding: 10 sample books &amp; 8 students on first run</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: CIRCULATION WORKFLOW (INTERACTIVE) -->
+  <section class="slide" data-title="Circulation Workflow" data-notes="Click through the 4 steps of the circulation workflow to see how CirculationService handles issuing and returning books atomically.">
+    <span class="eyebrow">🔄 Circulation · Interactive</span>
+    <h2>Issue &amp; Return Workflow</h2>
+    <p class="subtitle">Click each stage to trace how <code>CirculationService</code> validates and updates records.</p>
+    <div class="stepper-tabs">
+      <div class="step-tab active" onclick="selectStep(0, this)"><div class="step-num">Step 1</div><div class="step-title">🔍 Eligibility Check</div></div>
+      <div class="step-tab" onclick="selectStep(1, this)"><div class="step-num">Step 2</div><div class="step-title">📤 Issue Book</div></div>
+      <div class="step-tab" onclick="selectStep(2, this)"><div class="step-num">Step 3</div><div class="step-title">⏳ 14-Day Loan</div></div>
+      <div class="step-tab" onclick="selectStep(3, this)"><div class="step-num">Step 4</div><div class="step-title">📥 Return &amp; Receipt</div></div>
+    </div>
+    <div class="card" id="step-detail" style="flex:1;justify-content:center;padding:28px;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div class="icon-box bg-blue" style="width:56px;height:56px;font-size:28px;">🔍</div>
+        <div>
+          <h3 style="font-size:22px;">1. Eligibility &amp; Availability Validation</h3>
+          <p style="font-size:15px;margin-top:6px;">Before issuing, <code>CirculationService.IssueBookAsync</code> verifies: (1) Student exists and has fewer than <strong>3 active borrows</strong>, (2) Book has <strong>AvailableCopies &gt; 0</strong>, and (3) Student does <strong>not</strong> already hold an active copy of the same book.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: LENDING RULES & LIVE FINE CALCULATOR -->
+  <section class="slide" data-title="Lending Rules & Fine Calculator" data-notes="All lending rules are configurable via appsettings.json or environment variables. Try sliding the overdue days in the interactive calculator!">
+    <span class="eyebrow">⚖️ Business Rules · Interactive</span>
+    <h2>Lending Rules &amp; Fine Calculator</h2>
+    <p class="subtitle">Configured via <code>LibraryRulesOptions</code> — test <code>FineService</code> live below.</p>
+    <div class="grid-2">
+      <div class="card" style="justify-content:center;gap:16px;">
+        <h3>Configured Defaults (<code>appsettings.json</code>)</h3>
+        <ul class="list-clean">
+          <li>📚 <strong>Max Borrow Limit:</strong> <code>3 books</code> per student</li>
+          <li>📅 <strong>Loan Period:</strong> <code>14 days</code> from issue date</li>
+          <li>💸 <strong>Overdue Fine:</strong> <code>₹5.00</code> per overdue day</li>
+          <li>🚫 <strong>Duplicate Issue:</strong> Blocked for same student &amp; book</li>
+        </ul>
+      </div>
+      <div class="calc-box">
+        <div>
+          <span class="pill" style="background:rgba(90,200,250,0.2);color:#7cc4ff;">Interactive Fine Simulator</span>
+          <h3 style="font-size:20px;margin-top:10px;">Estimate Overdue Fine</h3>
+        </div>
+        <div class="slider-wrap">
+          <label style="font-size:14px;display:flex;justify-content:space-between;">
+            <span>Total Days Held:</span>
+            <strong id="days-held-lbl">18 days</strong>
+          </label>
+          <input type="range" min="1" max="45" value="18" oninput="updateFineCalc(this.value)" />
+        </div>
+        <div class="calc-result">
+          <div>
+            <div style="font-size:12px;color:#a1a1a6;">Overdue Days (Held − 14)</div>
+            <div id="overdue-lbl" style="font-size:20px;font-weight:700;color:#ff9f0a;">4 days</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px;color:#a1a1a6;">Finalized Fine (₹5/day)</div>
+            <div id="fine-lbl" style="font-size:26px;font-weight:800;color:#30d158;">₹20.00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: REPORTS & ANALYTICS -->
+  <section class="slide" data-title="Reports & Analytics" data-notes="ReportService aggregates live catalog health, active loans, overdue alerts, and fine revenue without mutating database state.">
+    <span class="eyebrow">📊 Insights</span>
+    <h2>Reports &amp; Analytics</h2>
+    <p class="subtitle">Real-time operational visibility powered by <code>ReportService</code>.</p>
+    <div class="grid-4" style="margin-bottom:18px;">
+      <div class="card"><div class="icon-box bg-blue">📚</div><h3>Catalog Health</h3><p>Total titles, total copies, &amp; available stock.</p></div>
+      <div class="card"><div class="icon-box bg-orange">⏰</div><h3>Overdue Alerts</h3><p>Instant list of past-due loans &amp; estimated fines.</p></div>
+      <div class="card"><div class="icon-box bg-green">💵</div><h3>Fine Revenue</h3><p>Total collected fines + pending overdue estimates.</p></div>
+      <div class="card"><div class="icon-box bg-purple">🏆</div><h3>Top Books</h3><p>Most borrowed titles &amp; active student readers.</p></div>
+    </div>
+    <div class="card" style="background:var(--blue-soft);border-color:#cfe4ff;">
+      <p style="color:#1d1d1f;font-size:15px;"><strong>Read-Only Accuracy:</strong> <code>FineService.EstimateFine()</code> computes live overdue amounts on the fly without mutating database records until the book is actually returned.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: SECURITY & AUTH -->
+  <section class="slide" data-title="Security & Authentication" data-notes="No default hardcoded passwords exist. Admins are created via CLI or a self-locking first-run web setup.">
+    <span class="eyebrow">🔐 Security</span>
+    <h2>Authentication &amp; Data Protection</h2>
+    <p class="subtitle">Zero hardcoded credentials — built with ASP.NET Core security best practices.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="icon-box bg-purple">🔑</div>
+        <h3>Admin Onboarding</h3>
+        <ul class="list-clean">
+          <li>💻 <strong>CLI Setup:</strong> <code>dotnet run -- create-admin</code></li>
+          <li>🌐 <strong>First-Run Web Setup:</strong> <code>/Account/Setup</code> automatically locks itself once the first admin is created</li>
+          <li>🔒 <strong>Hashing:</strong> PBKDF2 via <code>PasswordHasher&lt;AdminUser&gt;</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="icon-box bg-teal">🛡️</div>
+        <h3>Session &amp; Request Hardening</h3>
+        <ul class="list-clean">
+          <li>🍪 <strong>Cookie Auth:</strong> <code>HttpOnly</code>, <code>SameSite=Lax</code>, 4-hr sliding expiration</li>
+          <li>🛡️ <strong>CSRF Protection:</strong> Anti-Forgery tokens on all POST forms</li>
+          <li>🌐 <strong>Proxy Ready:</strong> <code>ForwardedHeaders</code> configured for Cloud Run / nginx</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: TESTING & QA -->
+  <section class="slide" data-title="Testing & Quality Assurance" data-notes="We verified the entire application with 56 automated xUnit tests covering services, database constraints, and full HTTP integration tests.">
+    <span class="eyebrow">🧪 Quality Assurance</span>
+    <h2>Automated Test Suite: 56 / 56 Passing</h2>
+    <p class="subtitle">Verified via <code>dotnet test</code> using isolated in-memory SQLite &amp; <code>CustomWebApplicationFactory</code>.</p>
+    <div class="grid-3">
+      <div class="card"><div class="icon-box bg-green">✅</div><h3>BookServiceTests</h3><p>Catalog CRUD, search, ISBN uniqueness, and delete protection.</p></div>
+      <div class="card"><div class="icon-box bg-green">✅</div><h3>StudentServiceTests</h3><p>Student registration, roll number uniqueness, and profile stats.</p></div>
+      <div class="card"><div class="icon-box bg-green">✅</div><h3>CirculationServiceTests</h3><p>Issue limits (max 3), duplicate blocking, and atomic returns.</p></div>
+      <div class="card"><div class="icon-box bg-green">✅</div><h3>FineServiceTests</h3><p>On-time vs. overdue day math and ₹5.00/day fine accuracy.</p></div>
+      <div class="card"><div class="icon-box bg-green">✅</div><h3>DatabaseConstraintsTests</h3><p>Enforces <code>CHECK</code> constraints and unique indexes at DB level.</p></div>
+      <div class="card"><div class="icon-box bg-green">✅</div><h3>WebIntegrationTests</h3><p>End-to-end MVC routes, auth redirects, and form submissions.</p></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 14: DEPLOYMENT & CONCLUSION -->
+  <section class="slide" data-title="Deployment & Conclusion" data-notes="The app is containerized with a multi-stage Dockerfile and ready for Railway, Docker, or Google Cloud Run with PostgreSQL.">
+    <span class="eyebrow">🚀 Production &amp; Wrap-Up</span>
+    <h2>Deployment &amp; Conclusion</h2>
+    <p class="subtitle">Containerized, cloud-ready, and built for real-world reliability.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="icon-box bg-blue">🐳</div>
+        <h3>Docker &amp; Cloud Deployment</h3>
+        <ul class="list-clean">
+          <li>📦 Multi-stage <code>Dockerfile</code> exposing port <code>8080</code></li>
+          <li>🐘 PostgreSQL in production via <code>ConnectionStrings__DefaultConnection</code></li>
+          <li>🔄 Automatic <code>Database.MigrateAsync()</code> on startup</li>
+          <li>☁️ Ready for <strong>Railway</strong>, <strong>Docker</strong>, and <strong>Cloud Run</strong></li>
+        </ul>
+      </div>
+      <div class="card" style="background:linear-gradient(135deg,#0071e3,#30b0c7);color:#fff;border:none;justify-content:center;">
+        <h3 style="font-size:26px;">Thank You! 🎉</h3>
+        <p style="color:rgba(255,255,255,0.9);font-size:15px;">Library Management System — Clean Architecture, Apple-Inspired UX, and 56/56 Verified Tests.</p>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+          <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;">ASP.NET Core 8.0</span>
+          <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;">EF Core 8</span>
+          <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;">PostgreSQL + SQLite</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Overview Modal -->
+<div class="overview-overlay" id="overview" onclick="if(event.target===this) toggleOverview()">
+  <div class="overview-grid" id="overview-grid"></div>
+</div>
+
+<!-- Speaker Notes Drawer -->
+<div class="notes-drawer" id="notes-drawer"></div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let current = 0;
+
+  function showSlide(idx) {
+    if (idx < 0 || idx >= slides.length) return;
+    current = idx;
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'prev');
+      if (i === current) s.classList.add('active');
+      else if (i < current) s.classList.add('prev');
+    });
+    document.getElementById('counter').textContent = `${current + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((current + 1) / slides.length) * 100}%`;
+    document.getElementById('notes-drawer').textContent = '💬 Speaker Notes: ' + (slides[current].dataset.notes || '');
+    renderOverview();
+  }
+
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    else if (e.key.toLowerCase() === 'g') toggleOverview();
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+    else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+    else if (e.key === 'Escape') {
+      document.getElementById('overview').classList.remove('open');
+      document.getElementById('notes-drawer').classList.remove('open');
+    }
+  });
+
+  function renderOverview() {
+    const grid = document.getElementById('overview-grid');
+    grid.innerHTML = slides.map((s, i) => `
+      <div class="thumb ${i === current ? 'current' : ''}" onclick="showSlide(${i}); toggleOverview();">
+        <div class="thumb-num">SLIDE ${i + 1}</div>
+        <div class="thumb-title">${s.dataset.title}</div>
+      </div>
+    `).join('');
+  }
+
+  function toggleOverview() {
+    renderOverview();
+    document.getElementById('overview').classList.toggle('open');
+  }
+  function toggleNotes() {
+    document.getElementById('notes-drawer').textContent = '💬 Speaker Notes: ' + (slides[current].dataset.notes || '');
+    document.getElementById('notes-drawer').classList.toggle('open');
+  }
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+
+  // Interactive Architecture Layer Inspector
+  const archData = [
+    {
+      badge: 'Presentation Layer',
+      title: 'Razor Views & Partial Navigation',
+      desc: 'Uses <code>_Layout.cshtml</code> with a persistent Apple-style sidebar. <code>site.js</code> intercepts navigation clicks to fetch <code>_IndexContent.cshtml</code> partials seamlessly without full page reloads.',
+      files: 'Views/Shared/_Layout.cshtml, wwwroot/js/site.js, wwwroot/css/site.css'
+    },
+    {
+      badge: 'Controller Layer',
+      title: '6 Focused MVC Controllers',
+      desc: '<code>DashboardController</code>, <code>BooksController</code>, <code>StudentsController</code>, <code>IssuesController</code>, <code>ReportsController</code>, and <code>AccountController</code> handle routing, model validation, and partial responses.',
+      files: 'Controllers/*.cs, PartialNavigationExtensions.cs'
+    },
+    {
+      badge: 'Business Service Layer',
+      title: 'Clean Domain Services & Rules',
+      desc: 'Encapsulates business logic in <code>BookService</code>, <code>StudentService</code>, <code>CirculationService</code>, <code>FineService</code>, <code>ReportService</code>, <code>AdminAuthService</code>, and <code>LibraryIdGenerator</code>.',
+      files: 'Services/*.cs, Configuration/LibraryRulesOptions.cs'
+    },
+    {
+      badge: 'Data Access Layer',
+      title: 'EF Core 8 + Dual DB Providers',
+      desc: '<code>LibraryDbContext</code> (SQLite) &amp; <code>PostgresLibraryDbContext</code> (Npgsql) enforce unique indexes, <code>Restrict</code> foreign keys, and SQL <code>CHECK</code> constraints.',
+      files: 'Data/LibraryDbContext.cs, Data/DbInitializer.cs, Migrations/*'
+    }
+  ];
+
+  function selectArch(idx, el) {
+    document.querySelectorAll('.arch-layer').forEach(x => x.classList.remove('selected'));
+    el.classList.add('selected');
+    const d = archData[idx];
+    document.getElementById('arch-detail').innerHTML = `
+      <span class="pill" style="width:fit-content;background:rgba(90,200,250,0.2);color:#7cc4ff;">${d.badge}</span>
+      <h3 style="font-size:22px;">${d.title}</h3>
+      <p style="color:#d1d1d6;line-height:1.6;">${d.desc}</p>
+      <p style="color:#a1a1a6;font-size:13px;">Files: <code>${d.files}</code></p>
+    `;
+  }
+
+  // Interactive UI Mockup Switcher
+  const mockScreens = {
+    dashboard: {
+      url: 'http://localhost:5000/Dashboard',
+      html: `
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kpi-lbl">TOTAL BOOKS</div><div class="kpi-val" style="color:var(--blue)">24</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">STUDENTS</div><div class="kpi-val" style="color:var(--green)">8</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">ACTIVE ISSUES</div><div class="kpi-val" style="color:var(--orange)">3</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">OVERDUE</div><div class="kpi-val" style="color:var(--red)">1</div></div>
+        </div>
+        <table class="mock-table">
+          <thead><tr><th>Code</th><th>Book Title</th><th>Student</th><th>Due Date</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><strong>R0001</strong></td><td>Python Programming</td><td>Aarav Sharma (S001)</td><td>14 Days</td><td><span class="pill" style="background:var(--green-soft);color:#1f9d45;">Active</span></td></tr>
+            <tr><td><strong>R0002</strong></td><td>Clean Code</td><td>Priya Patel (S002)</td><td>14 Days</td><td><span class="pill" style="background:var(--green-soft);color:#1f9d45;">Active</span></td></tr>
+            <tr><td><strong>R0003</strong></td><td>Sapiens</td><td>Rohit Verma (S003)</td><td>2 Days Late</td><td><span class="pill" style="background:var(--red-soft);color:var(--red);">Overdue (₹10)</span></td></tr>
+          </tbody>
+        </table>`
+    },
+    books: {
+      url: 'http://localhost:5000/Books',
+      html: `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong>Book Catalog (10 Seeded Titles)</strong>
+          <span class="pill">+ Add Book</span>
+        </div>
+        <table class="mock-table">
+          <thead><tr><th>Code</th><th>Title</th><th>Author</th><th>Category</th><th>Available</th></tr></thead>
+          <tbody>
+            <tr><td><strong>B001</strong></td><td>Python Programming</td><td>Guido van Rossum</td><td>Technology</td><td>3 / 3</td></tr>
+            <tr><td><strong>B002</strong></td><td>Data Structures &amp; Algorithms</td><td>Thomas H. Cormen</td><td>Computer Science</td><td>2 / 2</td></tr>
+            <tr><td><strong>B003</strong></td><td>Clean Code</td><td>Robert C. Martin</td><td>Technology</td><td>1 / 2</td></tr>
+            <tr><td><strong>B004</strong></td><td>The Great Gatsby</td><td>F. Scott Fitzgerald</td><td>Fiction</td><td>4 / 4</td></tr>
+          </tbody>
+        </table>`
+    },
+    students: {
+      url: 'http://localhost:5000/Students',
+      html: `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong>Registered Students</strong>
+          <span class="pill" style="background:var(--green-soft);color:#1f9d45;">+ Register Student</span>
+        </div>
+        <table class="mock-table">
+          <thead><tr><th>Code</th><th>Name</th><th>Roll No</th><th>Branch</th><th>Active Borrows</th></tr></thead>
+          <tbody>
+            <tr><td><strong>S001</strong></td><td>Aarav Sharma</td><td>CS2024001</td><td>Computer Science</td><td>1 / 3</td></tr>
+            <tr><td><strong>S002</strong></td><td>Priya Patel</td><td>CS2024002</td><td>Computer Science</td><td>1 / 3</td></tr>
+            <tr><td><strong>S003</strong></td><td>Rohit Verma</td><td>EC2024003</td><td>Electronics</td><td>1 / 3</td></tr>
+            <tr><td><strong>S004</strong></td><td>Sneha Nair</td><td>ME2024004</td><td>Mechanical</td><td>0 / 3</td></tr>
+          </tbody>
+        </table>`
+    },
+    reports: {
+      url: 'http://localhost:5000/Reports',
+      html: `
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kpi-lbl">FINES COLLECTED</div><div class="kpi-val" style="color:var(--green)">₹125.00</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">PENDING FINES</div><div class="kpi-val" style="color:var(--red)">₹10.00</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">TOP CATEGORY</div><div class="kpi-val" style="font-size:15px;">Technology</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">UTILIZATION</div><div class="kpi-val" style="color:var(--blue)">88%</div></div>
+        </div>
+        <div class="card" style="padding:14px;"><p><strong>Overdue Summary:</strong> 1 active overdue record (<code>R0003</code> — Rohit Verma, 2 days late, ₹10.00 estimated).</p></div>`
+    }
+  };
+
+  function switchMock(key, el) {
+    document.querySelectorAll('.mock-nav-item').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('mock-url').textContent = mockScreens[key].url;
+    document.getElementById('mock-content').innerHTML = mockScreens[key].html;
+  }
+
+  // Interactive Circulation Stepper
+  const stepData = [
+    { icon: '🔍', bg: 'bg-blue', title: '1. Eligibility & Availability Validation', text: 'Before issuing, <code>CirculationService.IssueBookAsync</code> verifies: (1) Student exists and has fewer than <strong>3 active borrows</strong>, (2) Book has <strong>AvailableCopies &gt; 0</strong>, and (3) Student does <strong>not</strong> already hold an active copy of the same book.' },
+    { icon: '📤', bg: 'bg-orange', title: '2. Atomic Book Issue (Record R0001)', text: 'Generates a unique <code>RecordCode</code> (e.g., <code>R0001</code>), sets <code>DueDate = IssueDate + 14 days</code>, decrements <code>Book.AvailableCopies</code> by 1, and saves the new <code>BorrowRecord</code>.' },
+    { icon: '⏳', bg: 'bg-purple', title: '3. Active 14-Day Loan & Live Monitoring', text: 'During the loan window, the Dashboard and Return page show days remaining or live estimated fines (<code>₹5.00/day</code>) without mutating the database.' },
+    { icon: '📥', bg: 'bg-green', title: '4. Quick-Fill Return & Finalized Receipt', text: 'Clicking any row on the Return page auto-fills Student &amp; Book codes. On submit, <code>ReturnBookAsync</code> marks <code>IsReturned = true</code>, restores <code>AvailableCopies + 1</code>, finalizes <code>FineAmount</code>, and returns a <code>ReturnReceipt</code>.' }
+  ];
+
+  function selectStep(idx, el) {
+    document.querySelectorAll('.step-tab').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    const s = stepData[idx];
+    document.getElementById('step-detail').innerHTML = `
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div class="icon-box ${s.bg}" style="width:56px;height:56px;font-size:28px;">${s.icon}</div>
+        <div>
+          <h3 style="font-size:22px;">${s.title}</h3>
+          <p style="font-size:15px;margin-top:6px;">${s.text}</p>
+        </div>
+      </div>`;
+  }
+
+  // Interactive Fine Calculator
+  function updateFineCalc(daysHeld) {
+    const held = parseInt(daysHeld, 10);
+    const overdue = Math.max(0, held - 14);
+    const fine = overdue * 5;
+    document.getElementById('days-held-lbl').textContent = `${held} days`;
+    document.getElementById('overdue-lbl').textContent = `${overdue} days`;
+    document.getElementById('overdue-lbl').style.color = overdue > 0 ? '#ff9f0a' : '#30d158';
+    document.getElementById('fine-lbl').textContent = `₹${fine.toFixed(2)}`;
+  }
+
+  showSlide(0);
+</script>
+</body>
+</html>
