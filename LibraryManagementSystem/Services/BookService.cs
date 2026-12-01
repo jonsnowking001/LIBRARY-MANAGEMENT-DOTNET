@@ -62,11 +62,17 @@ public sealed class BookService : IBookService
         }
 
         var books = await query.OrderBy(b => b.Id).ToListAsync(cancellationToken);
-        var categories = await _db.Books.AsNoTracking()
-            .Select(b => b.Category)
-            .Distinct()
-            .OrderBy(c => c)
-            .ToListAsync(cancellationToken);
+        var isUnfiltered = string.IsNullOrEmpty(trimmedSearch) &&
+                           normalizedFilter == "all" &&
+                           string.IsNullOrEmpty(trimmedCategory);
+
+        var categories = isUnfiltered
+            ? books.Select(b => b.Category).Distinct().OrderBy(c => c).ToList()
+            : await _db.Books.AsNoTracking()
+                .Select(b => b.Category)
+                .Distinct()
+                .OrderBy(c => c)
+                .ToListAsync(cancellationToken);
 
         return new BookListViewModel
         {

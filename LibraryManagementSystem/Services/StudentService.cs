@@ -83,16 +83,26 @@ public sealed class StudentService : IStudentService
         var referenceDate = asOfDate ?? DateOnly.FromDateTime(DateTime.Today);
 
         var records = await _db.BorrowRecords.AsNoTracking()
-            .Include(r => r.Book)
             .Where(r => r.StudentId == id)
             .OrderByDescending(r => r.Id)
+            .Select(r => new
+            {
+                r.RecordCode,
+                BookCode = r.Book.BookCode,
+                BookTitle = r.Book.Title,
+                r.IssueDate,
+                r.DueDate,
+                r.ReturnDate,
+                r.IsReturned,
+                r.FineAmount
+            })
             .ToListAsync(cancellationToken);
 
         var history = records.Select(r => new StudentBorrowHistoryItemViewModel
         {
             RecordCode = r.RecordCode,
-            BookCode = r.Book.BookCode,
-            BookTitle = r.Book.Title,
+            BookCode = r.BookCode,
+            BookTitle = r.BookTitle,
             IssueDate = r.IssueDate,
             DueDate = r.DueDate,
             ReturnDate = r.ReturnDate,

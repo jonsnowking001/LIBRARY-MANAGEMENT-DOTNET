@@ -107,13 +107,41 @@ public sealed class ReportService : IReportService
     {
         var today = asOfDate ?? DateOnly.FromDateTime(DateTime.Today);
 
-        // Fetch once to satisfy both stats computation and distribution/table views without redundant roundtrips
-        var allBooks = await _db.Books.AsNoTracking().OrderBy(b => b.Id).ToListAsync(cancellationToken);
-        var allStudents = await _db.Students.AsNoTracking().ToListAsync(cancellationToken);
+        // Fetch projected columns once to satisfy both stats computation and distribution/table views without redundant roundtrips
+        var allBooks = await _db.Books.AsNoTracking()
+            .OrderBy(b => b.Id)
+            .Select(b => new
+            {
+                b.Id,
+                b.BookCode,
+                b.Title,
+                b.Author,
+                b.Category,
+                b.TotalCopies,
+                b.AvailableCopies
+            })
+            .ToListAsync(cancellationToken);
+
+        var studentBranches = await _db.Students.AsNoTracking()
+            .Select(s => s.Branch)
+            .ToListAsync(cancellationToken);
+
         var allRecords = await _db.BorrowRecords.AsNoTracking()
-            .Include(r => r.Student)
-            .Include(r => r.Book)
             .OrderByDescending(r => r.Id)
+            .Select(r => new
+            {
+                r.RecordCode,
+                r.StudentId,
+                StudentCode = r.Student.StudentCode,
+                StudentName = r.Student.Name,
+                BookCode = r.Book.BookCode,
+                BookTitle = r.Book.Title,
+                r.IssueDate,
+                r.DueDate,
+                r.ReturnDate,
+                r.IsReturned,
+                r.FineAmount
+            })
             .ToListAsync(cancellationToken);
 
         var activeRecords = allRecords.Where(r => !r.IsReturned).ToList();
@@ -126,7 +154,7 @@ public sealed class ReportService : IReportService
             TotalCopies = allBooks.Sum(b => b.TotalCopies),
             AvailableCopies = allBooks.Sum(b => b.AvailableCopies),
             IssuedCopies = allBooks.Sum(b => b.TotalCopies - b.AvailableCopies),
-            TotalStudents = allStudents.Count,
+            TotalStudents = studentBranches.Count,
             ActiveBorrows = activeRecords.Count,
             OverdueBooks = overdueRecords.Count,
             TotalTransactions = allRecords.Count,
@@ -147,9 +175,9 @@ public sealed class ReportService : IReportService
             })
             .ToList();
 
-        var totalStudentsCount = Math.Max(1, allStudents.Count);
-        var branchDistribution = allStudents
-            .GroupBy(s => s.Branch)
+        var totalStudentsCount = Math.Max(1, studentBranches.Count);
+        var branchDistribution = studentBranches
+            .GroupBy(branch => branch)
             .OrderByDescending(g => g.Count())
             .Select(g => new DistributionItemViewModel
             {
@@ -164,10 +192,10 @@ public sealed class ReportService : IReportService
             {
                 RecordCode = r.RecordCode,
                 StudentId = r.StudentId,
-                StudentCode = r.Student.StudentCode,
-                StudentName = r.Student.Name,
-                BookCode = r.Book.BookCode,
-                BookTitle = r.Book.Title,
+                StudentCode = r.StudentCode,
+                StudentName = r.StudentName,
+                BookCode = r.BookCode,
+                BookTitle = r.BookTitle,
                 IssueDate = r.IssueDate,
                 DueDate = r.DueDate,
                 OverdueDays = _fineService.CalculateOverdueDays(r.DueDate, today),
@@ -180,10 +208,10 @@ public sealed class ReportService : IReportService
             .Select(r => new ActiveBorrowItemViewModel
             {
                 RecordCode = r.RecordCode,
-                StudentCode = r.Student.StudentCode,
-                StudentName = r.Student.Name,
-                BookCode = r.Book.BookCode,
-                BookTitle = r.Book.Title,
+                StudentCode = r.StudentCode,
+                StudentName = r.StudentName,
+                BookCode = r.BookCode,
+                BookTitle = r.BookTitle,
                 IssueDate = r.IssueDate,
                 DueDate = r.DueDate,
                 DaysUntilDue = _fineService.DaysUntilDue(r.DueDate, today),
@@ -196,10 +224,10 @@ public sealed class ReportService : IReportService
             {
                 RecordCode = r.RecordCode,
                 StudentId = r.StudentId,
-                StudentCode = r.Student.StudentCode,
-                StudentName = r.Student.Name,
-                BookCode = r.Book.BookCode,
-                BookTitle = r.Book.Title,
+                StudentCode = r.StudentCode,
+                StudentName = r.StudentName,
+                BookCode = r.BookCode,
+                BookTitle = r.BookTitle,
                 IssueDate = r.IssueDate,
                 DueDate = r.DueDate,
                 ReturnDate = r.ReturnDate,
@@ -219,7 +247,7 @@ public sealed class ReportService : IReportService
                 Category = b.Category,
                 TotalCopies = b.TotalCopies,
                 AvailableCopies = b.AvailableCopies,
-                IssuedCopies = b.IssuedCopies
+                IssuedCopies = b.TotalCopies - b.AvailableCopies
             })
             .ToList();
 
