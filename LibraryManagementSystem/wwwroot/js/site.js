@@ -55,6 +55,32 @@ function initPageBehaviors() {
             });
         });
     }
+
+    // 4. Re-parse client-side validation for dynamically inserted forms
+    if (window.jQuery && $.validator && $.validator.unobtrusive) {
+        const contentArea = document.querySelector('.content-area');
+        if (contentArea) {
+            $(contentArea).find('form').each(function () {
+                $(this).removeData('validator').removeData('unobtrusiveValidation');
+            });
+            $.validator.unobtrusive.parse(contentArea);
+        }
+    }
+}
+
+function cleanupModals() {
+    if (typeof bootstrap !== 'undefined') {
+        document.querySelectorAll('.modal.show').forEach(modalEl => {
+            const instance = bootstrap.Modal.getInstance(modalEl);
+            if (instance) {
+                instance.hide();
+            }
+        });
+    }
+    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('padding-right');
 }
 
 // ═══════════════════════════════════════════════════════
@@ -62,6 +88,8 @@ function initPageBehaviors() {
 // Eliminates full page reloads and latency between sections
 // ═══════════════════════════════════════════════════════
 let progressBar = null;
+let activeNavController = null;
+let lastLocationKey = window.location.pathname + window.location.search;
 
 function getProgressBar() {
     if (!progressBar) {
@@ -100,13 +128,21 @@ function finishProgress() {
 
 async function navigateTo(url, pushState = true) {
     const targetUrl = new URL(url, window.location.origin);
+
+    if (activeNavController) {
+        activeNavController.abort();
+    }
+    const controller = new AbortController();
+    activeNavController = controller;
+
     startProgress();
 
     try {
         const response = await fetch(targetUrl.href, {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest'
-            }
+            },
+            signal: controller.signal
         });
 
         // If server redirected (e.g. session expired -> login), do native redirect
@@ -122,6 +158,10 @@ async function navigateTo(url, pushState = true) {
 
         setProgress(75);
         const html = await response.text();
+        if (controller.signal.aborted) {
+            return;
+        }
+
         const parser = new DOMParser();
         const newDoc = parser.parseFromString(html, 'text/html');
 
@@ -133,6 +173,8 @@ async function navigateTo(url, pushState = true) {
             window.location.href = targetUrl.href;
             return;
         }
+
+        cleanupModals();
 
         // 1. Update Title
         if (newDoc.title) {
@@ -171,22 +213,20 @@ async function navigateTo(url, pushState = true) {
         void currentContent.offsetWidth; // trigger reflow
         currentContent.classList.add('page-fade');
 
-        // 5. Update Sidebar Nav Links Active State
-        const targetPath = targetUrl.pathname.replace(/\/$/, '') || '/';
-        document.querySelectorAll('.sidebar-nav .nav-link').forEach(link => {
-            const linkUrl = new URL(link.href, window.location.origin);
-            const linkPath = linkUrl.pathname.replace(/\/$/, '') || '/';
-            if (linkPath === targetPath || (targetPath === '/' && linkPath === '/Dashboard')) {
-                link.classList.add('active');
-            } else {
-                link.classList.remove('active');
-            }
-        });
+        // 5. Sync Sidebar Nav Links Active State from server-rendered document
+        const newNavLinks = Array.from(newDoc.querySelectorAll('.sidebar-nav .nav-link'));
+        const currentNavLinks = document.querySelectorAll('.sidebar-nav .nav-link');
+        if (newNavLinks.length === currentNavLinks.length) {
+            currentNavLinks.forEach((link, idx) => {
+                link.classList.toggle('active', newNavLinks[idx].classList.contains('active'));
+            });
+        }
 
         // 6. Update Browser History
-        if (pushState) {
+        if (pushState && targetUrl.href !== window.location.href) {
             window.history.pushState({ pjax: true, href: targetUrl.href }, '', targetUrl.href);
         }
+        lastLocationKey = targetUrl.pathname + targetUrl.search;
 
         // 7. Scroll to Top
         window.scrollTo(0, 0);
@@ -195,8 +235,15 @@ async function navigateTo(url, pushState = true) {
         initPageBehaviors();
         finishProgress();
     } catch (err) {
+        if (err && err.name === 'AbortError') {
+            return;
+        }
         console.warn('Fast navigation fallback to browser load:', err);
         window.location.href = targetUrl.href;
+    } finally {
+        if (activeNavController === controller) {
+            activeNavController = null;
+        }
     }
 }
 
@@ -219,8 +266,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (url.origin !== window.location.origin) return;
 
         // Skip hash anchors or javascript:
+        const rawHref = link.getAttribute('href') || '';
         if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
-        if (link.getAttribute('href').startsWith('#') || link.getAttribute('href').startsWith('javascript:')) return;
+        if (rawHref.startsWith('#') || rawHref.startsWith('javascript:')) return;
 
         // Skip non-page assets
         const ext = url.pathname.split('.').pop().toLowerCase();
@@ -231,7 +279,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Handle browser Back / Forward buttons
-    window.addEventListener('popstate', (e) => {
+    window.addEventListener('popstate', () => {
+        const currentKey = window.location.pathname + window.location.search;
+        if (currentKey === lastLocationKey) {
+            return;
+        }
         navigateTo(window.location.href, false);
     });
 });

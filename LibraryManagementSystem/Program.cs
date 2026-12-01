@@ -59,6 +59,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
+var cookieSecurePolicy = builder.Environment.IsDevelopment()
+    ? CookieSecurePolicy.SameAsRequest
+    : CookieSecurePolicy.Always;
+
 // Authentication & Security
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -69,7 +73,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "LibraryManager.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = cookieSecurePolicy;
         options.ExpireTimeSpan = TimeSpan.FromHours(4);
         options.SlidingExpiration = true;
         options.Events = new CookieAuthenticationEvents
@@ -97,7 +101,7 @@ builder.Services.AddAntiforgery(options =>
 {
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.SuppressXFrameOptionsHeader = true;
 });
 
@@ -218,6 +222,7 @@ static async Task<int> HandleCreateAdminCliAsync(IServiceProvider services, stri
 {
     string? username = null;
     string? password = null;
+    var allowAdditional = false;
 
     for (var i = 1; i < args.Length; i++)
     {
@@ -229,6 +234,19 @@ static async Task<int> HandleCreateAdminCliAsync(IServiceProvider services, stri
         {
             password = args[++i];
         }
+        else if (args[i] == "--allow-additional")
+        {
+            allowAdditional = true;
+        }
+    }
+
+    using var scope = services.CreateScope();
+    var authService = scope.ServiceProvider.GetRequiredService<IAdminAuthService>();
+
+    if (!allowAdditional && await authService.HasAnyAdminAsync())
+    {
+        Console.Error.WriteLine("Error: An administrator account already exists. Pass --allow-additional to explicitly create another administrator.");
+        return 1;
     }
 
     if (string.IsNullOrWhiteSpace(username))
@@ -250,8 +268,6 @@ static async Task<int> HandleCreateAdminCliAsync(IServiceProvider services, stri
         }
     }
 
-    using var scope = services.CreateScope();
-    var authService = scope.ServiceProvider.GetRequiredService<IAdminAuthService>();
     var result = await authService.CreateAdminAsync(username ?? string.Empty, password ?? string.Empty);
 
     if (!result.Succeeded)

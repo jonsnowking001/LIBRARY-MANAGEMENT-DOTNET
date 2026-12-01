@@ -320,4 +320,172 @@ public class WebIntegrationTests
 
         Assert.Contains("ConnectionStrings:DefaultConnection", ex.Message);
     }
+
+    [Fact]
+    public async Task ProductionEnvironment_SetupRoute_ShouldReturnNotFound_AndLoginShouldBePublic()
+    {
+        var conn = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        conn.Open();
+        try
+        {
+            using var factory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseEnvironment("Production");
+                    builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=localhost;Port=5432;Database=lms;Username=lms;Password=placeholder");
+                    builder.ConfigureServices(services =>
+                    {
+                        services.RemoveAll<DbContextOptions<LibraryDbContext>>();
+                        services.RemoveAll<LibraryDbContext>();
+                        services.AddDbContext<LibraryDbContext>(options => options.UseSqlite(conn));
+                    });
+                });
+
+            // Ensure schema is created on the in-memory SQLite test DB
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
+                await db.Database.EnsureCreatedAsync();
+            }
+
+            using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+                HandleCookies = true
+            });
+
+            var setupGet = await client.GetAsync("/Account/Setup");
+            Assert.Equal(HttpStatusCode.NotFound, setupGet.StatusCode);
+
+            var loginGet = await client.GetAsync("/Account/Login");
+            Assert.Equal(HttpStatusCode.OK, loginGet.StatusCode);
+
+            var protectedGet = await client.GetAsync("/");
+            Assert.Equal(HttpStatusCode.Redirect, protectedGet.StatusCode);
+            Assert.Contains("/Account/Login", protectedGet.Headers.Location!.ToString());
+        }
+        finally
+        {
+            conn.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task AdminAuthService_ShouldHashPasswords_RejectWeakPasswords_AndPreventDuplicates()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var scope = factory.Services.CreateScope();
+        var authService = scope.ServiceProvider.GetRequiredService<LibraryManagementSystem.Services.IAdminAuthService>();
+
+        Assert.False(await authService.HasAnyAdminAsync());
+
+        var weakResult = await authService.CreateAdminAsync("admin1", "short");
+        Assert.False(weakResult.Succeeded);
+
+        var shortUserResult = await authService.CreateAdminAsync("ab", "ValidPass#2026");
+        Assert.False(shortUserResult.Succeeded);
+
+        var created = await authService.CreateAdminAsync("PrimaryAdmin", "StrongPass#2026", "Primary");
+        Assert.True(created.Succeeded);
+        Assert.NotEqual("StrongPass#2026", created.Data!.PasswordHash);
+        Assert.True(await authService.HasAnyAdminAsync());
+
+        var duplicate = await authService.CreateAdminAsync("primaryadmin", "AnotherPass#2026");
+        Assert.False(duplicate.Succeeded);
+
+        var authed = await authService.AuthenticateAsync("primaryadmin", "StrongPass#2026");
+        Assert.NotNull(authed);
+        Assert.Null(await authService.AuthenticateAsync("primaryadmin", "WrongPass#2026"));
+    }
+
+    [Fact]
+    public async Task AuthenticatedNavigation_AllPrimarySectionsAndCacheHeaders_ShouldWork()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateCookieClient();
+
+        var setupGet = await client.GetAsync("/Account/Setup");
+        var setupToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(setupGet);
+        await client.PostAsync("/Account/Setup", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = setupToken,
+            ["Username"] = "nav_admin",
+            ["Password"] = "NavSecure#2026",
+            ["ConfirmPassword"] = "NavSecure#2026"
+        }));
+
+        var loginGet = await client.GetAsync("/Account/Login");
+        var loginToken = await CustomWebApplicationFactory.ExtractAntiforgeryTokenAsync(loginGet);
+        await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = loginToken,
+            ["Username"] = "nav_admin",
+            ["Password"] = "NavSecure#2026"
+        }));
+
+        var routes = new[] { "/", "/Dashboard", "/Books", "/Students", "/Issues/Issue", "/Issues/Return", "/Reports", "/Students/Details/1" };
+        foreach (var route in routes)
+        {
+            var resp = await client.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+            var cacheControl = resp.Headers.CacheControl?.ToString() ?? string.Empty;
+            Assert.DoesNotContain("immutable", cacheControl);
+        }
+
+        var cssResp = await client.GetAsync("/css/site.css");
+        Assert.Equal(HttpStatusCode.OK, cssResp.StatusCode);
+        Assert.Contains("max-age=31536000", cssResp.Headers.CacheControl?.ToString() ?? string.Empty);
+
+        var jsResp = await client.GetAsync("/js/site.js");
+        Assert.Equal(HttpStatusCode.OK, jsResp.StatusCode);
+        Assert.Contains("max-age=31536000", jsResp.Headers.CacheControl?.ToString() ?? string.Empty);
+    }
+
+    [Fact]
+    public void CookieAuthenticationOptions_ShouldUseAlwaysSecureInProduction_AndSameAsRequestInDevelopment()
+    {
+        using var devFactory = new CustomWebApplicationFactory();
+        var devMonitor = devFactory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>();
+        var devOptions = devMonitor.Get(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
+
+        Assert.Equal(Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest, devOptions.Cookie.SecurePolicy);
+        Assert.True(devOptions.Cookie.HttpOnly);
+        Assert.Equal(Microsoft.AspNetCore.Http.SameSiteMode.Lax, devOptions.Cookie.SameSite);
+        Assert.Equal("LibraryManager.Auth", devOptions.Cookie.Name);
+        Assert.Equal(TimeSpan.FromHours(4), devOptions.ExpireTimeSpan);
+        Assert.True(devOptions.SlidingExpiration);
+
+        var conn = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        conn.Open();
+        try
+        {
+            using var prodFactory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseEnvironment("Production");
+                    builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=localhost;Port=5432;Database=lms;Username=lms;Password=placeholder");
+                    builder.ConfigureServices(services =>
+                    {
+                        services.RemoveAll<DbContextOptions<LibraryDbContext>>();
+                        services.RemoveAll<LibraryDbContext>();
+                        services.AddDbContext<LibraryDbContext>(options => options.UseSqlite(conn));
+                    });
+                });
+
+            var prodMonitor = prodFactory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>();
+            var prodOptions = prodMonitor.Get(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
+
+            Assert.Equal(Microsoft.AspNetCore.Http.CookieSecurePolicy.Always, prodOptions.Cookie.SecurePolicy);
+            Assert.True(prodOptions.Cookie.HttpOnly);
+            Assert.Equal(Microsoft.AspNetCore.Http.SameSiteMode.Lax, prodOptions.Cookie.SameSite);
+            Assert.Equal("LibraryManager.Auth", prodOptions.Cookie.Name);
+            Assert.Equal(TimeSpan.FromHours(4), prodOptions.ExpireTimeSpan);
+            Assert.True(prodOptions.SlidingExpiration);
+        }
+        finally
+        {
+            conn.Dispose();
+        }
+    }
 }

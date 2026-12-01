@@ -67,9 +67,9 @@ public sealed class AdminAuthService : IAdminAuthService
         CancellationToken cancellationToken = default)
     {
         var trimmedUsername = (username ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(trimmedUsername))
+        if (string.IsNullOrWhiteSpace(trimmedUsername) || trimmedUsername.Length < 3)
         {
-            return ServiceResult<AdminUser>.Fail("Username is required.");
+            return ServiceResult<AdminUser>.Fail("Username must be at least 3 characters long.");
         }
 
         if (trimmedUsername.Length > 80)
